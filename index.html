@@ -363,10 +363,10 @@ fin.onchange=async()=>{const f=fin.files[0];fin.value='';if(f)restore(await f.te
 async function saveFile(name,blob){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
 async function backup(){flush();writePlan();const ps=idx().map(x=>{let d=null,pl=null;try{d=JSON.parse(localStorage.getItem(keyOf(x.id)))}catch(e){}try{pl=JSON.parse(localStorage.getItem(keyOf(x.id)+':plan'))}catch(e){}return{id:x.id,name:x.name,k:x.k==='nv'?'nv':'sp',doc:d||[],plan:pl}});
- await saveFile('hakkaa-backup-'+new Date().toISOString().slice(0,10)+'.json',new Blob([JSON.stringify({app:'hasp',v:1,projects:ps,chars:[...chars]})],{type:'application/json'}));renderPj('تم إنشاء النسخة')}
+ await saveFile('hakkaa-backup-'+new Date().toISOString().slice(0,10)+'.json',new Blob([JSON.stringify({app:'hasp',v:1,projects:ps,chars:[...chars],ideas:window.__ideas?__ideas.all():[]})],{type:'application/json'}));renderPj('تم إنشاء النسخة')}
 function restore(t){try{const o=JSON.parse(t);if(o.app!=='hasp'||!Array.isArray(o.projects))throw 0;flush();const a=idx();let n=0;
  for(const p of o.projects){if(!Array.isArray(p.doc))continue;const id='r'+Date.now().toString(36)+n;const pk=p.k==='nv'?'nv':'sp';a.push({id,name:String(p.name||KN[pk].one)+' (مستعاد)',k:pk});localStorage.setItem(keyOf(id),JSON.stringify(p.doc.map(q=>({t:ALLT[q.t]?q.t:(pk==='nv'?'para':'action'),x:String(q.x||''),id:q.id?String(q.id):undefined}))));if(p.plan&&typeof p.plan==='object')localStorage.setItem(keyOf(id)+':plan',JSON.stringify(p.plan));setT(id);n++}
- for(const c of o.chars||[])chars.add(String(c));wr('hasp:chars',chars);setIdx(a);note('استُعيد '+n+' عمل');renderPj('استُعيد '+n+' عمل');if(document.body.classList.contains('home'))renderHome()}catch(e){note('هذا الملف ليس نسخة احتياطية من حكّاء');renderPj('ملف غير صالح')}}
+ if(window.__ideas)__ideas.merge(o.ideas);for(const c of o.chars||[])chars.add(String(c));wr('hasp:chars',chars);setIdx(a);note('استُعيد '+n+' عمل');renderPj('استُعيد '+n+' عمل');if(document.body.classList.contains('home'))renderHome()}catch(e){note('هذا الملف ليس نسخة احتياطية من حكّاء');renderPj('ملف غير صالح')}}
 function togglePj(){const o=pj.style.display==='block';pj.style.display=o?'none':'block';if(!o)renderPj()}
 btn('إدارة الأعمال والنسخ الاحتياطي',togglePj);
 btn('تصدير Word',()=>exportDocx());
@@ -1911,7 +1911,7 @@ function jLine(c,l,re,y,w){const ws=l.split(' ').filter(Boolean),wd=ws.map(x=>c.
 root.addEventListener('input',e=>{const ta=e.target;if(!ta||!ta.p||!smart||MODE!=='sp'||ta.dataset.manual||ta.value.length>10||/\n/.test(ta.value))return;
  if((ta.p.t==='action'&&/^\s*مشهد[\s\d٠-٩]/.test(ta.value))||(ta.p.t==='dialogue'&&/^\s*مشهد\s*[\d٠-٩]/.test(ta.value))){beginStruct();retype(ta,'scene');save();sync()}});
 function revShd(){return '<w:shd w:val="clear" w:color="auto" w:fill="'+(window.REVFILL||'DCE9FF')+'"/>'}
-const BUILD='12.6';
+const BUILD='12.7';
 (function(){if(!/^https?:$/.test(location.protocol))return;let lastC=0,shown=false;
  function bar(){if(shown)return;shown=true;const d=document.createElement('div');d.id='updbar';d.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9999;background:var(--ac,#2a7de1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px';
   const s=document.createElement('span');s.style.flex='1';s.textContent='✨ نسخة جديدة من حكّاء جاهزة';
@@ -2633,5 +2633,90 @@ function renum(){if(busy||MODE!=='sp'||locked())return;const H=heads();if(H.leng
 const _sv=save;save=function(){const r=_sv.apply(this,arguments);try{renum()}catch(e){}return r};
 const _op=openProj;openProj=function(){const r=_op.apply(this,arguments);lastN=-1;try{renum()}catch(e){}return r};
 try{renum()}catch(e){}
+})();
+</script>
+<style>
+#ideas{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--fg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 90px)}
+#ideas[hidden]{display:none}
+#ideas .w{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#ideas .top2{display:flex;align-items:center;gap:10px}#ideas .w .w{margin:0;width:100%}#ideas h2{margin:0;flex:1;font-size:24px;color:var(--ink)}
+#ideas button{min-height:40px;padding:0 14px;border:1px solid var(--bd);border-radius:12px;background:var(--paper);font-size:14px;cursor:pointer}
+#ideas textarea,#ideas input{width:100%;border:1.5px solid var(--bd);border-radius:14px;background:var(--paper);color:var(--fg);padding:12px;font-family:var(--ui);font-size:16px;line-height:1.8}
+#ideas textarea{min-height:120px;resize:vertical}
+#ideas .acts{display:flex;gap:8px;flex-wrap:wrap}#ideas .acts .grow{flex:1}
+#ideas .main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+#ideas .rec{background:var(--bad);color:#fff;border-color:var(--bad)}
+#ideas .msg{font-size:13px;color:var(--mu);min-height:20px}
+#ideas .it{background:var(--paper);border:1px solid var(--bd);border-radius:14px;padding:12px;box-shadow:var(--sh)}
+#ideas .it p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+#ideas .it small{display:block;color:var(--mu);margin-bottom:8px}
+#ideas .it button{min-height:34px;font-size:13px}
+#hideas{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 16px;text-align:start;border:1.5px solid var(--bd);border-radius:18px;background:var(--paper);box-shadow:var(--sh);cursor:pointer}
+#hideas i{font-style:normal;font-size:28px}#hideas b{display:block;font-size:17px}#hideas span{color:var(--mu);font-size:13px}
+</style>
+<script>
+/* ===================== 💡 أفكار: تسجيل سريع بالكتابة أو الصوت ===================== */
+(function(){
+const K='hasp:ideas',DK='hasp:ideadraft';
+const read=()=>{try{const a=JSON.parse(localStorage.getItem(K)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const write=a=>{const ok=lsSet(K,JSON.stringify(a));if(!ok)say('⚠️ مساحة التخزين ممتلئة، لم تُحفظ الفكرة');return ok};
+/* الدمج: لكل فكرة الأحدث تعديلًا؛ المحذوفة تبقى علامة حذف حتى لا ترجع من جهاز آخر */
+function mergeLists(a,b){const m=new Map();for(const x of [...a,...(Array.isArray(b)?b:[])]){if(!x||!x.id)continue;const o=m.get(x.id);if(!o||(+x.u||0)>(+o.u||0))m.set(String(x.id),{id:String(x.id),x:String(x.x||''),c:+x.c||0,u:+x.u||0,d:x.d?1:0})}return[...m.values()]}
+let timer;
+function sync(){if(!DB.db)return;return enq(async()=>{try{const R=await getBlob('ideas'),local=read(),all=mergeLists(local,R&&R.list);
+ if(!all.length)return;const sig=l=>l.map(x=>x.id+':'+x.u+':'+x.d).sort().join();
+ if(sig(all)!==sig(local)){write(all);if(!el.hidden&&!editing)render()}
+ if(!R||sig(all)!==sig(R.list||[]))await putBlob('ideas',{list:all})}catch(e){}})}
+const later=()=>{clearTimeout(timer);timer=setTimeout(sync,2000)};
+window.__ideas={all:read,merge(l){if(Array.isArray(l)){write(mergeLists(read(),l));later()}}};
+const _fn=fname;fname=k=>k==='ideas'?'أفكار.json':_fn(k);
+const _pl=pull;pull=async function(){const r=await _pl.apply(this,arguments);sync();return r};
+/* الواجهة */
+const ta=h('textarea',{placeholder:'اكتب الفكرة هنا، أو اضغط 🎤 وقولها…'}),msg=h('div',{className:'msg'}),q=h('input',{type:'search',placeholder:'ابحث في أفكارك'}),list=h('div',{className:'w'});
+const micB=h('button',{type:'button'},'🎤 تسجيل بالصوت'),saveB=h('button',{type:'button',className:'main grow'},'حفظ الفكرة'),cancelB=h('button',{type:'button',hidden:true},'إلغاء التعديل'),closeB=h('button',{type:'button'},'إغلاق ✕');
+const el=h('section',{id:'ideas',hidden:true},h('div',{className:'w'},h('div',{className:'top2'},h('h2',{},'💡 أفكار'),closeB),ta,h('div',{className:'acts'},micB,saveB,cancelB),msg,q,list));
+el.setAttribute('aria-label','أفكار');document.body.append(el);
+let editing=null,mt;
+function say(m){msg.textContent=m;clearTimeout(mt);mt=setTimeout(()=>{msg.textContent=''},5000)}
+const keepDraft=()=>{if(!editing)lsSet(DK,ta.value)};
+ta.oninput=keepDraft;q.oninput=()=>render();
+function count(){const n=read().filter(x=>!x.d).length,s=document.getElementById('n-ideas');if(s)s.textContent=n?'عدد الأفكار المحفوظة: '+fmt(n):'سجّل أي فكرة بسرعة، كتابةً أو بالصوت'}
+function endEdit(){editing=null;cancelB.hidden=true;saveB.textContent='حفظ الفكرة';ta.value=lget(DK)||''}
+function saveIdea(){stop();const x=ta.value.trim();if(!x){say('اكتب الفكرة أولًا');return}
+ const a=read(),now=Date.now(),o=editing&&a.find(i=>i.id===editing);
+ if(o){o.x=x;o.u=now;o.d=0}else a.push({id:'i'+now.toString(36)+Math.random().toString(36).slice(2,5),x,c:now,u:now,d:0});
+ if(!write(a))return;if(!o)lsSet(DK,'');endEdit();render();later();say('✓ اتحفظت')}
+function remove(id){const a=read(),o=a.find(i=>i.id===id);if(!o)return;o.d=1;o.x='';o.u=Date.now();write(a);if(editing===id)endEdit();render();later()}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('✓ اتنسخت'),()=>say('تعذّر النسخ'))}
+function render(){count();const s=q.value.trim(),a=read().filter(x=>!x.d&&(!s||x.x.includes(s))).sort((x,y)=>y.c-x.c);list.textContent='';
+ if(!a.length){list.append(h('div',{className:'msg'},s?'لا توجد نتائج':'لا توجد أفكار محفوظة بعد'));return}
+ for(const i of a)list.append(h('div',{className:'it'},h('p',{dir:'auto'},i.x),h('small',{},new Date(i.c).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})),h('div',{className:'acts'},
+  h('button',{onclick(){stop();editing=i.id;ta.value=i.x;cancelB.hidden=false;saveB.textContent='حفظ التعديل';el.scrollTo(0,0);ta.focus()}},'تعديل'),
+  h('button',{onclick(){copy(i.x)}},'نسخ'),
+  ...(navigator.share?[h('button',{onclick(){navigator.share({text:i.x}).catch(()=>{})}},'مشاركة')]:[]),
+  h('button',{onclick(){if(this.dataset.c){remove(i.id)}else{this.dataset.c='1';this.textContent='تأكيد الحذف؟'}}},'حذف'))))}
+/* الصوت: جملة بجملة (يمنع تكرار الكلام على أندرويد) */
+const SRI=window.SpeechRecognition||window.webkitSpeechRecognition;let rc=null,on=false,fails=0;
+function add(t){t=t.trim().replace(/\s*سطر جديد\s*/g,'\n');if(!t)return;ta.value+=(ta.value&&!/\s$/.test(ta.value)&&!t.startsWith('\n')?' ':'')+t;keepDraft();ta.scrollTop=ta.scrollHeight}
+function paint(){micB.textContent=on?'⏹ إيقاف التسجيل':'🎤 تسجيل بالصوت';micB.classList.toggle('rec',on)}
+function listen(){const r=rc=new SRI();let pending='';r.lang='ar-EG';r.continuous=false;r.interimResults=true;
+ r.onresult=e=>{if(r!==rc)return;fails=0;const x=e.results[e.results.length-1],t=x[0].transcript;if(x.isFinal){pending='';add(t);msg.textContent='🎤 أسمعك… تكلّم'}else{pending=t;clearTimeout(mt);msg.textContent='🎤 '+t}};
+ r.onerror=e=>{if(r!==rc)return;const m={'not-allowed':'اسمح للتطبيق باستخدام الميكروفون من إعدادات المتصفح','service-not-allowed':'اسمح للتطبيق باستخدام الميكروفون من إعدادات المتصفح',network:'التسجيل بالصوت يحتاج إنترنت. اكتبها أو استخدم ميكروفون الكيبورد','audio-capture':'الميكروفون مشغول ببرنامج آخر','language-not-supported':'التعرف على العربية غير متاح على هذا الجهاز'}[e.error];if(m){stop();say(m)}};
+ r.onend=()=>{if(r!==rc)return;if(pending){add(pending);pending=''}if(!on)return;if(++fails>10){stop();say('الميكروفون وقف. اضغط 🎤 تاني');return}setTimeout(()=>{if(on&&r===rc)listen()},200)};
+ try{r.start()}catch(e){stop();say('تعذّر تشغيل الميكروفون')}}
+function stop(){if(!on)return;on=false;paint();msg.textContent='';try{rc.stop()}catch(e){}}
+micB.onclick=()=>{if(on){stop();return}if(!SRI){say('المتصفح لا يدعم التسجيل. استخدم Chrome أو ميكروفون الكيبورد');return}on=true;fails=0;paint();say('🎤 أسمعك… تكلّم');clearTimeout(mt);listen()};
+saveB.onclick=saveIdea;cancelB.onclick=()=>{stop();endEdit()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+/* الفتح والإغلاق وزر الرجوع */
+function open(){try{if(recOn)stopRec()}catch(e){}if(document.activeElement)document.activeElement.blur();endEdit();q.value='';msg.textContent='';el.hidden=false;el.scrollTop=0;render();
+ try{history.pushState(Object.assign({},history.state||{},{idea:1}),'')}catch(e){}sync()}
+function hide(){stop();el.hidden=true;count()}
+closeB.onclick=()=>{if(history.state&&history.state.idea)history.back();else hide()};
+const _np=window.__navPop;window.__navPop=function(){if(!el.hidden){hide();return true}return _np?_np():false};
+/* مدخل من الرئيسية ومن شاشة الكتابة */
+document.querySelector('#home .kinds').after(h('button',{id:'hideas',type:'button',onclick:open},h('i',{},'💡'),h('div',{},h('b',{},'أفكار'),h('span',{id:'n-ideas'}))));
+const top=h('button',{className:'ib',title:'أفكار',type:'button',onclick:open},'💡');top.setAttribute('aria-label','أفكار');document.getElementById('share').before(top);
+count();
 })();
 </script></body></html>
