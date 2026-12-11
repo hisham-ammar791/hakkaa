@@ -1046,7 +1046,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 window.__aiRow=function(t){const row=document.createElement('div');row.className='r';row.style.flexWrap='wrap';
  const copy=m=>copyText(t).then(ok=>note(ok?m:'تعذّر النسخ'));
  const cp=document.createElement('button');cp.textContent='📋 انسخ الطلب';cp.onclick=()=>copy('📋 الطلب اتنسخ');row.append(cp);
- [['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app']].forEach(([n,u])=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='افتح '+n;a.style.padding='6px 8px';a.onclick=()=>{copy('📋 الطلب اتنسخ — الصقه في '+n)};row.append(a)});
+ [['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app']].forEach(([n,u])=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='افتح '+n;a.style.cssText='flex:1 1 30%;text-align:center;padding:12px 6px;border-radius:12px;background:var(--ac);color:#fff;font-weight:800;text-decoration:none';a.onclick=()=>{copy('📋 الطلب اتنسخ — الصقه في '+n)};row.append(a)});
  if(navigator.share){const sh=document.createElement('button');sh.textContent='📤 ابعت لتطبيق';sh.onclick=()=>shareText('حكّاء',t);row.append(sh)}
  return row};
 async function shareText(title,t){t=String(t||'').trim();if(!t){note('لا يوجد ما يُشارك بعد');return}if(navigator.share){try{await navigator.share({title,text:t});return}catch(e){if(e&&e.name==='AbortError')return}}note(await copyText(t)?'نُسخ النص، الصقه حيث تشاء':'تعذّر النسخ')}
@@ -1988,6 +1988,7 @@ const SACTS=[
  {k:'ss_cut',ic:'✂️',n:'كثّف القصة',sc:'scene',edit:true,p:()=>'كثّف هذا الجزء كما يفعل كتّاب القصة القصيرة الكبار (تشيخوف، يوسف إدريس، همنغواي): احذف الزوائد والشرح، اترك التفاصيل الحسية الدالة، واجعل كل جملة تعمل. لا تغيّر الأحداث. '+FMT_NOTE()},
  {k:'ss_from',ic:'🔁',n:'حوّل هذا الفصل لقصة قصيرة',sc:'scene',edit:'append',p:()=>'حوّل هذا الجزء إلى قصة قصيرة مستقلة مكتملة (بداية ووسط ونهاية) في حدود ١٠٠٠–٢٠٠٠ كلمة، مع الحفاظ على روحه. ابدأ بسطر [فصل] بعنوان القصة. '+FMT_NOTE()}];
 const AI=()=>{plan.ai=plan.ai||{h:[]};plan.ai.h=plan.ai.h||[];return plan.ai};
+const showRes=()=>setTimeout(()=>{const r=document.getElementById('aires');r&&r.scrollIntoView({block:'start'})},80);
 let RES=null;const showAI=()=>{if(curTool!=='ai')openTool('ai');else renderTool()};/* RES={title,out,edit,sc,els,kind,prompt} */
 function buildPrompt(a,sc,q){const d=scopeData(sc);if(a.edit&&d.kind==='all'&&a.k!=='develop'&&a.k!=='ss_draft'){const c=scopeData('scene');if(c.kind!=='all')Object.assign(d,c)}
  const body=a.p(d,q);const parts=[workInfo(),'',(d.kind==='all'?'نص العمل كاملًا (كل سطر يبدأ بنوعه):':d.kind==='sel'?'الجزء المحدد من النص:':'الجزء الحالي ('+d.label+'):'),'"""',d.text||'(لا يوجد نص بعد)','"""'];
@@ -1998,7 +1999,7 @@ function freeAct(q,edit){return{k:'free',ic:'💬',n:q.slice(0,40),sc:AI().sc||'
 const bibleOf=t=>{const m=String(t||'').match(/===\s*ملف\s*===([\s\S]*?)===\s*نهاية الملف\s*===/);return m?m[1].trim():''};
 async function run(a,q){const sc=a.sc==='all'?'all':(AI().sc||a.sc);const A=Object.assign({},a,{sc});const {prompt,d}=buildPrompt(A,sc,q);
  if(a.edit&&d.kind==='all'&&a.k!=='develop'&&a.k!=='ss_draft'){note('اضغط داخل المشهد/الفصل اللي عايز تشتغل عليه الأول، أو حدّد جزء منه');return}
- RES={title:a.ic+' '+a.n,manual:CREW+'\n\n'+prompt,edit:a.edit,d,a};showAI()}
+ RES={title:a.ic+' '+a.n,manual:CREW+'\n\n'+prompt,edit:a.edit,d,a};showAI();showRes()}
 /* تطبيق النتيجة على النص مع إمكانية التراجع */
 function applyRes(){if(!RES||!RES.edit)return;const raw=between(RES.out)||RES.out,d=RES.d;flush();commit(true);
  if(d.kind==='sel'){const e=d.els[0];if(!e.isConnected||e.value.slice(SEL?SEL.s:0,SEL?SEL.en:0)!==d.text){const i=e.value.indexOf(d.text);if(i<0){note('النص الأصلي اتغير. انسخ النتيجة والصقها بنفسك.');return}SEL={e,s:i,en:i+d.text.length,x:d.text}}
@@ -2065,7 +2066,7 @@ function tellRun(){const o=AI(),q=String(o.tell||'').trim();if(q.length<15){note
  const sp=MODE==='sp',d={kind:'scene',label:'الجزء الحالي',els:R};
  const body='الكاتب يحكي بكلامه العادي ما يريد أن يحدث. حوّل حكيه إلى '+(sp?'مشهد أو مشاهد سيناريو (عنوان المشهد: المكان والوقت، ووصف بصري، وحوار)':'سرد روائي (وصف وحوار)')+'. التزم بأحداثه وترتيبها وأسماء شخصياته ولهجته، ولا تضف أحداثًا أو شخصيات من عندك، ولو فيه شيء ناقص اختر أبسط حل واذكره. '+FMT_NOTE();
  const prompt=CREW+'\n\n'+[workInfo(),'','آخر جزء مكتوب (للسياق فقط، لا تعد كتابته):','"""',serEls(R)||'(لا يوجد نص بعد)','"""','','حكي الكاتب:','"""',q,'"""','','المطلوب: '+body].join('\n');
- RES={title:'🎙️ احكيها وهو يكتبها',manual:prompt,edit:'append',d,a:{k:'tell'}};renderTool()}
+ RES={title:'🎙️ احكيها وهو يكتبها',manual:prompt,edit:'append',d,a:{k:'tell'}};renderTool();showRes()}
 function rTell(b){const o=AI();b.append(mu('احكي المشهد بالعامية كأنك بتحكيه لصاحبك، بالصوت أو بالكتابة، وهيرجعلك نص منسّق تضيفه بضغطة.'));
  const ta=$('textarea',{rows:7,placeholder:'مثال: فهيم داخل الصيدلية متعصب عشان الدوا خلص، والدكتور بيحاول يهديه ويقوله البديل، وفي الآخر فهيم يكتشف إنه جاي في اليوم الغلط…',value:o.tell||'',oninput(e){o.tell=e.target.value;savePlan()}});
  b.append(card(ta,$('div',{className:'r'},micBtn(ta,'tell'),$('button',{style:'flex:1;background:var(--ac);color:#fff;border:0;min-height:44px',onclick:tellRun},'✍️ اكتبهالي'),$('button',{onclick(){if(!o.tell||confirm('تمسح الحكي؟')){o.tell='';savePlan();renderTool()}}},'🗑️'))));
