@@ -460,7 +460,7 @@ const SEQ0=['الإعداد وتقديم العالم','الحدث المحفّ�
 const BEATS=[['الصورة الافتتاحية','1','Opening Image'],['إعلان التيمة','5','Theme Stated'],['الإعداد','1-10','Set-Up'],['المحفّز','12','Catalyst'],['النقاش والتردد','12-25','Debate'],['الدخول إلى الفصل الثاني','25','Break into Two'],['القصة الفرعية B','30','B Story'],['المرح والألعاب','30-55','Fun and Games'],['نقطة المنتصف','55','Midpoint'],['الأشرار يقتربون','55-75','Bad Guys Close In'],['كل شيء ضاع','75','All Is Lost'],['ليلة الروح المظلمة','75-85','Dark Night of the Soul'],['الدخول إلى الفصل الثالث','85','Break into Three'],['النهاية','85-110','Finale'],['الصورة الختامية','110','Final Image']];
 function loadPlan(){try{plan=JSON.parse(localStorage.getItem(KEY+':plan'))||{}}catch(e){plan={}}plan.chars=plan.chars||{};plan.beats=plan.beats||{};plan.sc=plan.sc||{};plan.idea=plan.idea||{};plan.sos=plan.sos||{};plan.seq=plan.seq||SEQ0.map(n=>({name:n,sum:'',a:'',b:''}));try{refreshForm()}catch(e){}}
 function writePlan(){clearTimeout(planT);const s=JSON.stringify(plan),o=lget(KEY+':plan');if(o===s||(o===null&&!planHas(plan)))return;lsSet(KEY+':plan',s);setT(pid);schedulePush()}
-function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
+function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||!!(p.wiki&&(p.wiki.world||Object.keys(p.wiki.e||{}).length))||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
 function savePlan(){clearTimeout(planT);planT=setTimeout(writePlan,300)}
 function fld(lab,o,k,rows,ph){return h('label',{className:'f'},h('b',{},lab),h('textarea',{rows:rows||2,placeholder:ph||'',value:o[k]||'',oninput(e){o[k]=e.target.value;savePlan()}}))}
 function coverX(){const o=(plan&&plan.idea)||{},c=v=>String(v||'').trim(),mid=[];if(c(o.by))mid.push((MODE==='nv'?'تأليف: ':'تأليف: ')+c(o.by));if(c(o.base))mid.push(c(o.base));if(c(o.draft))mid.push(c(o.draft));
@@ -1965,7 +1965,7 @@ function scopeData(sc){const A=[...root.children];if(sc==='sel'&&SEL&&SEL.e.isCo
 function workInfo(){const o=plan.idea||{},c=x=>String(x||'').trim(),m=model(),S=scenesOf(m),L=['اسم العمل: «'+projName()+'» — النوع: '+FORMS[formOf()]+' — الطول الحالي: '+(MODE==='sp'?fmt(m.pages)+' صفحة و'+fmt(S.length)+' مشهد':fmt([...root.children].reduce((a,e)=>a+wc(e.value),0))+' كلمة و'+fmt(S.length)+' فصل')];
  [['الفكرة',o.idea],['التيمة',o.theme],['الفرضية',o.prem],['اللوغ لاين',o.log],['المختصر',o.syn]].forEach(([k,v])=>{if(c(v))L.push(k+': '+c(v))});
  const N=namesOf(m).slice(0,25);if(N.length)L.push('الشخصيات: '+N.map(n=>{const q=plan.chars[n]||{};return n+(q.role?' ('+q.role+')':'')+(c(q.w)?' يريد: '+c(q.w):'')}).join('، '));
- const ex=c((AI().ctx||''));if(ex)L.push('ملاحظات الكاتب للفريق: '+ex);const bb=c((AI().bible||''));if(bb)L.push('ملف الاستمرارية (مرجع ثابت، التزم به ولا تناقضه):\n'+bb);try{const z=window.__hkExtra&&window.__hkExtra();if(z)L.push(z)}catch(e){}return L.join('\n')}
+ const ex=c((AI().ctx||''));if(ex)L.push('ملاحظات الكاتب للفريق: '+ex);const wk=wikiText();if(wk)L.push('موسوعة العالم (التزم بها):\n'+wk);const bb=c((AI().bible||''));if(bb)L.push('ملف الاستمرارية (مرجع ثابت، التزم به ولا تناقضه):\n'+bb);try{const z=window.__hkExtra&&window.__hkExtra();if(z)L.push(z)}catch(e){}return L.join('\n')}
 const FMT_NOTE=()=>'اكتب النص بنفس صيغة النص الأصلي: كل سطر يبدأ بنوعه بين قوسين مربعين، والأنواع المسموحة: '+Object.values(MODE==='sp'?L_SP:L_NV).map(x=>'['+x+']').join(' ')+'. ضع النص النهائي فقط بين ===بداية=== و===نهاية===، وقبله سطران على الأكثر عن ما غيرته.';
 /* ---------- الأوامر الجاهزة ---------- */
 const ACTS=[
@@ -2070,6 +2070,44 @@ function rTell(b){const o=AI();b.append(mu('احكي المشهد بالعامي
  const ta=$('textarea',{rows:7,placeholder:'مثال: فهيم داخل الصيدلية متعصب عشان الدوا خلص، والدكتور بيحاول يهديه ويقوله البديل، وفي الآخر فهيم يكتشف إنه جاي في اليوم الغلط…',value:o.tell||'',oninput(e){o.tell=e.target.value;savePlan()}});
  b.append(card(ta,$('div',{className:'r'},micBtn(ta,'tell'),$('button',{style:'flex:1;background:var(--ac);color:#fff;border:0;min-height:44px',onclick:tellRun},'✍️ اكتبهالي'),$('button',{onclick(){if(!o.tell||confirm('تمسح الحكي؟')){o.tell='';savePlan();renderTool()}}},'🗑️'))));
  if(RES&&RES.a&&RES.a.k==='tell')b.append(resCard())}
+/* ---------- 📚 الموسوعة الحية + العالم المشترك ---------- */
+const WT={c:'👤 شخصيات',p:'📍 أماكن',o:'🧸 حاجات'};let WTAB='c';
+const wn=x=>zn(norm(String(x||''))).replace(/ة/g,'ه');
+const wiki=()=>{const w=plan.wiki=plan.wiki||{};w.e=w.e||{};return w};
+const worksOf=name=>idx().filter(x=>x.id!==pid).map(x=>({x,d:projData(x.id)})).filter(o=>((o.d.plan||{}).wiki||{}).world===name);
+/* ملاحظات العالم: الأحدث يكسب، وبتتنسخ في كل عمل مشترك فلا تضيع لو اتمسح عمل */
+function wikiSync(){const w=wiki();if(!w.world)return[];const O=worksOf(w.world);let ch=0;
+ O.forEach(o=>Object.entries(o.d.plan.wiki.e||{}).forEach(([k,v])=>{if(!w.e[k]||(v.u||0)>(w.e[k].u||0)){w.e[k]=Object.assign({},v);ch=1}}));if(ch)savePlan();return O}
+function wikiText(){const w=plan.wiki;if(!w)return'';wikiSync();return Object.values(w.e||{}).filter(v=>!v.del&&String(v.d||'').trim()).map(v=>'- '+v.n+': '+String(v.d).trim()).join('\n').slice(0,4000)}
+function placeOf(h0){const skip=/^(مشهد|داخلي|خارجي|داخلى|خارجى|د|خ|نهار|ليل|صباح|صباحا|مساء|فجر|فجرا|غروب|شروق|ظهر|ظهرا|عصر|مستمر|لاحقا|int|ext|day|night)$/i;
+ return String(h0||'').replace(/^\s*مشهد\s*[\d٠-٩]*/,'').split(/\s*[-–—\/،|.:()]\s*/).map(x=>x.replace(/^((داخلي|خارجي|داخلى|خارجى)\s*)+/,'').replace(/[\d٠-٩]+\s*$/,'').trim()).filter(x=>x&&!skip.test(x)&&!/^[\d٠-٩]+$/.test(x)).join(' - ')}
+/* أجزاء العمل: كل مشهد/فصل بنصه */
+function partsOf(rows){const P=[];let c=null;rows.forEach(r=>{if(isHead(r.t)){c={n:P.length+1,h:r.x,e:r.e,t:''};P.push(c)}if(!c){c={n:1,h:'',e:r.e,t:''};P.push(c)}c.t+=' '+r.x});return P}
+function hits(P,name){const k=wn(name);if(!k)return[];const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),alt=k.startsWith('ال')?'(?:'+esc(k)+'|لل'+esc(k.slice(2))+')':esc(k);
+ const re=new RegExp('(^|[^\\u0621-\\u064A])(?:و|ف)?(?:ب|ل|ك)?'+alt+'(?![\\u0621-\\u064A])');return P.filter(p=>re.test(wn(p.t)))}
+const liveRows=()=>[...root.children].map(e=>({t:e.p.t,x:e.value,e}));
+function wikiList(others){const w=wiki(),M=new Map(),put=(n,t)=>{n=String(n||'').trim();const k=wn(n);if(k&&!M.has(k))M.set(k,{k,n,t})};
+ Object.entries(w.e).forEach(([k,v])=>M.set(k,{k,n:v.n,t:v.t||'o',del:v.del}));
+ const scan=(rows,pc)=>{rows.forEach(r=>{if(r.t==='character'&&cue(r.x))put(cue(r.x),'c');if(MODE==='sp'&&r.t==='scene'){const q=placeOf(r.x);if(q)put(q,'p')}});Object.keys(pc||{}).forEach(n=>put(n,'c'))};
+ scan(liveRows(),plan.chars);others.forEach(o=>scan(o.d.doc,o.d.plan.chars));return[...M.values()].filter(v=>!v.del)}
+function rWiki(b){const w=wiki(),O=wikiSync(),P=partsOf(liveRows()),u=WD().u,OP=O.map(o=>({name:o.x.name,P:partsOf(o.d.doc)}));
+ b.append(mu('بتتبني لوحدها من النص: الشخصيات والأماكن وظهورها. زوّد ملاحظاتك، وهي بتتبعت مع كل طلب لفريق الكتابة.'));
+ const names=[...new Set(idx().map(x=>(((projData(x.id).plan||{}).wiki)||{}).world).filter(Boolean))];
+ const inp=$('input',{type:'text',placeholder:'مثال: عالم صيدلية فهيم',value:w.world||'',onchange(e){w.world=e.target.value.trim();savePlan();writePlan();renderTool()}});inp.setAttribute('list','hkworlds');
+ b.append(card($('b',{},'🌍 العالم المشترك (للسلاسل)'),mu('اكتب نفس الاسم في كل جزء أو حلقة، فيشتركوا في الشخصيات والأماكن والملاحظات.'),inp,$('datalist',{id:'hkworlds'},...names.map(n=>$('option',{value:n}))),w.world?mu(O.length?'بيشارك معاه: '+O.map(o=>o.x.name).join('، '):'مفيش عمل تاني في العالم ده لسه.'):''));
+ const L=wikiList(O);b.append($('div',{className:'r'},...Object.entries(WT).map(([k,l])=>$('button',{className:'bigb'+(WTAB===k?' on':''),style:'padding:8px 4px',onclick(){WTAB=k;renderTool()}},l+' '+fmt(L.filter(v=>v.t===k).length)))));
+ const nm=$('input',{type:'text',placeholder:'اسم جديد (مثلًا: الساعة القديمة)'});
+ b.append($('div',{className:'r'},nm,$('button',{onclick(){const n=nm.value.trim(),k=wn(n);if(!k)return;w.e[k]={n,t:WTAB,d:(w.e[k]||{}).d||'',u:Date.now()};savePlan();writePlan();renderTool()}},'➕ ضيف')));
+ const rows=L.filter(v=>v.t===WTAB).map(v=>({v,H:hits(P,v.n),X:OP.map(o=>({name:o.name,c:hits(o.P,v.n).length})).filter(o=>o.c)})).sort((a,c)=>c.H.length-a.H.length);
+ if(!rows.length)b.append(mu('لسه مفيش حاجة هنا.'));
+ rows.forEach(({v,H,X})=>{const cur=w.e[v.k]||{};
+  const note1=$('textarea',{rows:3,placeholder:'السن، الشكل، العلاقات، أسرار، قواعد…',value:cur.d||'',oninput(e){w.e[v.k]={n:v.n,t:v.t,d:e.target.value,u:Date.now()};savePlan()}});
+  b.append($('details',{className:'card'},$('summary',{style:'cursor:pointer;font-weight:700'},v.n+' — '+fmt(H.length)+' '+u+(X.length?' (+'+fmt(X.length)+' عمل)':'')+(cur.d?' 📝':'')),note1,
+   H.length?$('div',{className:'r',style:'flex-wrap:wrap'},$('span',{className:'mu'},'ظهر في:'),...H.map(p=>$('button',{title:p.h,onclick(){p.e&&jump(p.e)}},fmt(p.n)))):mu('مش ظاهر في النص ده.'),
+   ...X.map(o=>mu('في «'+o.name+'»: '+fmt(o.c))),
+   $('button',{onclick(){if(!confirm('تشيل «'+v.n+'» من الموسوعة؟ النص نفسه مش هيتغير.'))return;w.e[v.k]={n:v.n,t:v.t,del:1,u:Date.now()};savePlan();writePlan();renderTool()}},'🗑️ شيله')))})}
+IC.wiki='<path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5z"/><path d="M5 19.5A1.5 1.5 0 006.5 21H19v-3M9 7.5h6M9 11h4"/>';
+TOOLS.wiki=['wiki','الموسوعة',rWiki];
 /* ---------- 🧭 أعمل إيه دلوقتي؟ ---------- */
 let SKIP=0;
 function nextSteps(){const o=AI(),i=plan.idea||{},m=model(),S=scenesOf(m),w=[...root.children].reduce((a,e)=>a+wc(e.value),0),u=WD().u,us=WD().us,D=o.done||{},L=[],c=x=>String(x||'').trim();
@@ -2211,7 +2249,7 @@ const {HINFO,HT,NVOK}=window.__hub;HINFO.ai=['فريق الكتابة 🤖','أ�
 NVOK.add('ai');NVOK.add('stats');NVOK.add('short');
 if(HT[0]&&Array.isArray(HT[0][2]))HT[0][2].unshift('ai','stats');HT.push(['ai','🤖 الفريق',['ai','stats','short']]);
 const _ok0=window.__okIn0;window.__okIn0=k=>k==='short'?MODE==='nv':(k==='ai'||k==='stats')?true:(_ok0?_ok0(k):true);
-for(const m of['sp','nv']){const R=RAIL[m];if(!R.includes('ai'))R.splice(0,0,'ai');if(!R.includes('tell'))R.splice(1,0,'tell','next');if(!R.includes('stats'))R.splice(R.indexOf('pro')>=0?R.indexOf('pro'):R.length,0,'stats')}
+for(const m of['sp','nv']){const R=RAIL[m];if(!R.includes('ai'))R.splice(0,0,'ai');if(!R.includes('tell'))R.splice(1,0,'tell','next');if(!R.includes('wiki'))R.splice(R.indexOf('chars')+1,0,'wiki');if(!R.includes('stats'))R.splice(R.indexOf('pro')>=0?R.indexOf('pro'):R.length,0,'stats')}
 const _sm=setMode;setMode=function(k){_sm.apply(this,arguments);applySS();try{const R=RAIL.nv,i=R.indexOf('short');if(MODE==='nv'&&isShort()&&i<0){R.splice(1,0,'short');buildRail()}else if(i>=0&&!isShort()){R.splice(i,1);buildRail()}}catch(e){}};
 const _lp=loadPlan;loadPlan=function(){_lp.apply(this,arguments);try{setMode(MODE)}catch(e){}};
 const _wp=writePlan;writePlan=function(){_wp.apply(this,arguments);applySS();try{const R=RAIL.nv,i=R.indexOf('short');if(MODE==='nv'&&((isShort()&&i<0)||(!isShort()&&i>=0)))setMode(MODE)}catch(e){}};
@@ -2550,7 +2588,7 @@ btn('🎬 ابعت لاستوديو الإخراج',()=>openTool('tostudio'));
 
 /* ---------- 🧭 الوضع البسيط والمحترف ---------- */
 const FULL={sp:RAIL.sp.slice(),nv:RAIL.nv.slice()};
-const SIMPLE_RAIL=['next','tell','ai','style','idea','chars','scn','pro'];
+const SIMPLE_RAIL=['next','tell','ai','style','idea','chars','wiki','scn','pro'];
 const SIMPLE_HUB=[['✍️ اكتب',['ai','style','block','find','short']],['📊 افهم عملك',['stats','turn','story']],['📤 سلّم واحفظ',['tostudio','xfer','epub','vers','drive']]];
 const isSimple=()=>lg('hasp:simple')!=='0';
 function applyMode(){const s=isSimple();for(const m of['sp','nv']){const R=RAIL[m];R.length=0;R.push(...(s?SIMPLE_RAIL:FULL[m]));}try{setMode(MODE)}catch(e){try{buildRail()}catch(x){}}if(mb)mb.textContent=modeLabel()}
