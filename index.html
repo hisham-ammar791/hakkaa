@@ -420,7 +420,7 @@ async function exportDocx(){flush();await loadFont();const nm=(idx().find(x=>x.i
 let PL=29;const CPL={dialogue:42,parenthetical:36,character:36,quote:58,chapter:40,part:30,sub:50},SP={scene:1,action:.25,character:.7,dialogue:.2,parenthetical:.2,transition:.9,part:6,chapter:2.5,sub:.8,para:.15,sep:1,quote:.3};
 const isHead=t=>t==='scene'||t==='chapter';const isCutX=x=>/^\s*(قطع|كات)\s*[:.]?\s*$/.test(String(x||''));
 const h=(t,a,...k)=>{const e=document.createElement(t);for(const n in a)n in e?e[n]=a[n]:e.setAttribute(n,a[n]);e.append(...k);return e};
-const wc=x=>x.split(/\s+/).filter(Boolean).length,cue=x=>norm(x.replace(/[:：]+$/,'')),flat=s=>' '+norm(s).replace(/[،,.؟?!:؛;"«»()\-–]/g,' ').replace(/\s+/g,' ').trim()+' ';
+const wc=x=>x.split(/\s+/).filter(Boolean).length,cue=x=>norm(String(x).replace(/\([^)]*\)?/g,' ')).replace(/[:：]+$/,'').trim(),flat=s=>' '+norm(s).replace(/[،,.؟?!:؛;"«»()\-–]/g,' ').replace(/\s+/g,' ').trim()+' ';
 const TVL=new Set(['character','parenthetical','dialogue']),TVF=()=>MODE==='sp'&&!!plan&&plan.form==='tv',CPL_TV=28;
 function tvGroups(items){const g=[];let cur=null,pl=false;items.forEach((it,i)=>{const left=TVL.has(it.t);if(!cur||(!left&&pl)){cur={r:[],l:[]};g.push(cur)}(left?cur.l:cur.r).push(i);pl=left});return g}
 function tvModel(items){const rows=new Array(items.length),G=tvGroups(items),ln=i=>Math.max(1,Math.ceil(String(items[i].x||'').length/CPL_TV)),sc=[];let c=0,L=0,pg=1;items.forEach((it,i)=>{if(isHead(it.t))c++;sc[i]=c});
@@ -448,7 +448,7 @@ function modelOf(items){if(TVF())return tvModel(items);const rows=[],H=items.map
 function model(){return modelOf([...root.children].map(e=>({e,t:e.p.t,x:e.value,id:e.p.id})))}
 const WD=()=>MODE==='nv'?{u:'فصل',us:'الفصول',p:'ف',of:'الرواية'}:{u:'مشهد',us:'المشاهد',p:'م',of:'السيناريو'};
 function nlLab(r){try{if(r.t==='scene'&&window.__nl&&__nl.on()){const m=/^\s*مشهد\s*([\d٠-٩]+[A-Za-z]*)/.exec(r.x||'');return m?m[1]:''}}catch(e){}return ''}
-function scenesOf(m){const S=[];let c=null,part='';for(const r of m.rows){if(r.t==='part'){part=r.x||'باب';continue}if(isHead(r.t)){c={n:S.length+1,id:r.id,e:r.e,x:r.x,pg:r.pg,pgEnd:r.pg,w:0,dw:0,h:0,part,lab:nlLab(r)};S.push(c)}if(c){const w=wc(r.x);c.w+=w;if(r.t==='dialogue'||r.t==='parenthetical')c.dw+=w;c.h+=r.h;c.pgEnd=r.pg}}return S}
+function scenesOf(m){const S=[];let c=null,part='';for(const r of m.rows){if(r.t==='part'){part=r.x||'باب';continue}if(isHead(r.t)){c={n:S.length+1,id:r.id,e:r.e,x:r.x,pg:r.pg,pgEnd:r.pg,w:0,dw:0,bw:0,h:0,part,lab:nlLab(r)};S.push(c)}if(c){const w=wc(r.x);c.w+=w;if(r.t==='dialogue')c.dw+=w;if(!isHead(r.t)&&!['character','transition','sub','sep'].includes(r.t))c.bw+=w;c.h+=r.h;c.pgEnd=r.pg}}return S}
 const pgl=document.getElementById('pgl');let pgT;
 const cntEl=document.getElementById('cnt'),fmt=n=>n.toLocaleString('ar-EG');
 function paginate(){clearTimeout(pgT);pgT=setTimeout(()=>{tvMark();const m=model();pgl.textContent='';
@@ -506,7 +506,7 @@ function rPace(b,c){const m=model(),S=scenesOf(m);if(!S.length){b.append(h('p',{
  b.append(h('b',{},W.length?'ملاحظات الإيقاع':'لا ملاحظات ظاهرة ✓'),...W.map(w=>h('div',{className:'card'},w)))}
 function stats(n,m){const vs=['','و','ب','ل','ف','ك'].map(p=>' '+p+n+' '),cnt=(s,v)=>{let c=0,i=s.indexOf(v);while(i>=0){c++;i=s.indexOf(v,i+v.length-1)}return c};let cues=0,ment=0,words=0,sp=null;const occ=[];
  for(const r of m.rows){if(r.t==='character'){sp=cue(r.x);if(sp===n){cues++;occ.push(r)}continue}if(r.t==='dialogue'||r.t==='parenthetical'){if(sp===n)words+=wc(r.x)}else sp=null;const k=vs.reduce((a,v)=>a+cnt(flat(r.x),v),0);if(k){ment+=k;occ.push(r)}}return{cues,ment,words,occ}}
-function namesOf(m){const s=new Set();chars.forEach(n=>s.add(n));Object.keys(plan.chars).forEach(n=>s.add(n));m.rows.forEach(r=>{if(r.t==='character'&&cue(r.x))s.add(cue(r.x))});return[...s].filter(n=>!/^مشهد(\s|$|[\d٠-٩])/.test(n))}
+function namesOf(m){const s=new Set();chars.forEach(n=>s.add(n));Object.keys(plan.chars).forEach(n=>s.add(n));m.rows.forEach(r=>{if(r.t==='character'&&cue(r.x))s.add(cue(r.x))});const U=new Map();s.forEach(n=>{const c=cue(n),k=zn(c);if(c&&!U.has(k))U.set(k,c)});return[...U.values()].filter(n=>!/^مشهد(\s|$|[\d٠-٩])/.test(n))}
 function rChars(b){const m=model(),add=h('input',{type:'text',placeholder:'اسم شخصية جديدة'});
  b.append(h('div',{className:'r'},add,h('button',{onclick(){const n=norm(add.value);if(!n)return;chars.add(n);wr('hasp:chars',chars);plan.chars[n]=plan.chars[n]||{};savePlan();renderTool()}},'إضافة')));
  namesOf(m).forEach(n=>{const o=plan.chars[n]=plan.chars[n]||{},s=stats(n,m),role=h('select',{onchange(e){o.role=e.target.value;savePlan()}},...['','بطل','خصم','حليف','مرشد','حبيب/ة','ظل/مرآة','ثانوية'].map(v=>h('option',{value:v,selected:(o.role||'')===v},v||'الدور')));
@@ -524,7 +524,7 @@ function sosCard(){const o=plan.sos,id=plan.idea||{},m=model(),S=scenesOf(m),c=v
  add('الثيمة',id.theme);add('البريمس',id.prem);add('اللوغ لاين',id.log);add('الفكرة',id.idea);add('المختصر',id.syn);add('النوع الفني',id.genre);if(c(id.sim))L.push('أعمال مرجعية مشابهة: '+c(id.sim).slice(0,1200));
  const N=namesOf(m).filter(n=>{const q=plan.chars[n]||{};return q.w||q.n||q.f||q.a||q.role});
  if(N.length)L.push('الشخصيات:',...N.map(n=>{const q=plan.chars[n];return'- '+n+(q.role?' ('+q.role+')':'')+[['يريد',q.w],['يحتاج',q.n],['العيب/الجرح',q.f],['القوس',q.a]].filter(x=>c(x[1])).map(x=>' | '+x[0]+': '+c(x[1])).join('')}));
- if(S.length){const aw=S.reduce((a,s)=>a+s.w,0),dw=S.reduce((a,s)=>a+s.dw,0);L.push('الحجم: ≈ '+m.pages+' صفحة، '+S.length+' '+WD().u+'، الحوار '+Math.round(100*dw/Math.max(aw,1))+'%');
+ if(S.length){const aw=S.reduce((a,s)=>a+s.bw,0),dw=S.reduce((a,s)=>a+s.dw,0);L.push('الحجم: ≈ '+m.pages+' صفحة، '+S.length+' '+WD().u+'، الحوار '+Math.round(100*dw/Math.max(aw,1))+'%');
   L.push(WD().us+':',...S.slice(0,60).map(s=>{const q=plan.sc[s.id]||{},t=c(q.sum)||[q.g,q.c,q.r].filter(x=>c(x)).map(c).join('، ');return (s.lab||s.n)+'. '+(s.x||'(بدون عنوان)')+(t?' — '+t.slice(0,160):'')}));if(S.length>60)L.push('… و'+(S.length-60)+' أخرى')}
  const B=BEATS.map(([n],i)=>{const q=plan.beats[i]||{},s=S.find(x=>x.id===q.sc);return(c(q.t)||s)?'- '+n+(s?' ('+WD().p+(s.lab||s.n)+')':'')+(c(q.t)?': '+c(q.t).slice(0,120):''):''}).filter(Boolean);
  if(B.length)L.push('المحطات:',...B);
@@ -585,9 +585,11 @@ const dig=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const toAr=s=>String(s).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 function clockOf(t){const m=CLKRE.exec(String(t||''));if(!m)return null;const hh=+dig(m[1]),mm=+dig(m[2]);if(hh>23||mm>59)return null;return{hh,mm,raw:m[0],txt:('0'+hh).slice(-2)+':'+('0'+mm).slice(-2)}}
 const tmFromClock=hh=>hh>=19||hh<4?'ليل':hh>=17?'غروب':hh<7?'شروق':'نهار';
-function headParts(x){let t=norm(String(x||'')).replace(/^مشهد\s*[\d٠-٩]*[A-Za-z]*\s*[-–—:.]?\s*/,'');let ie='',tm='',clk='';const ck=clockOf(t);if(ck){clk=ck.txt;t=t.replace(ck.raw,' ')}const parts=t.split(/\s*[-–—/|،,]\s*|\s+(?=(?:داخلي|داخلى|خارجي|خارجى|نهار|ليل|صباح|مساء|فجر|ظهر|عصر|غروب|شروق)(?:\s|$))/).filter(Boolean),rest=[];
- for(const w0 of parts){const w=w0.trim();if(/^(داخلي|داخلى|د)$/.test(w)){ie='داخلي';continue}if(/^(خارجي|خارجى|خ)$/.test(w)){ie='خارجي';continue}if(/^(داخلي|داخلى)\s*\/\s*(خارجي|خارجى)$/.test(w)){ie='داخلي';continue}
-  if(/^(نهار|ليل|صباح|مساء|فجر|ظهر|عصر|غروب|شروق)$/.test(w)){tm=w;continue}rest.push(w)}
+function headParts(x){let t=norm(String(x||'')).replace(/^مشهد\s*[\d٠-٩]*[A-Za-z]*\s*[-–—:.]?\s*/,'');let ie='',tm='',clk='';const ck=clockOf(t);if(ck){clk=ck.txt;t=t.replace(ck.raw,' ')}
+ const both=/(^|[\s\-–—|،,(])(?:داخل[يى]\s*[\/\\و+&-]\s*خارج[يى]|خارج[يى]\s*[\/\\و+&-]\s*داخل[يى])(?=$|[\s\-–—|،,)\/])/;if(both.test(t)){ie='داخلي/خارجي';t=t.replace(both,'$1 - ')}
+ const parts=t.split(/\s*[-–—/|،,.()]\s*|\s+(?=(?:داخلي|داخلى|خارجي|خارجى|(?:نهار|ليل|صباح|مساء|فجر|ظهر|عصر|غروب|شروق)ا?)(?:\s|$))/).map(w=>(w||'').trim()).filter(Boolean),rest=[];
+ for(const w of parts){if(/^(داخلي|داخلى|د)$/.test(w)){ie=ie||'داخلي';continue}if(/^(خارجي|خارجى|خ)$/.test(w)){ie=ie||'خارجي';continue}
+  const q=w.match(/^(?:بال|ال|وقت ال|وقت )?(نهار|ليل|صباح|صبح|مساء|فجر|ظهر|ضهر|عصر|مغرب|غروب|شروق)(?:ا|ًا)?$/);if(q){tm={صبح:'صباح',ضهر:'ظهر',مغرب:'غروب'}[q[1]]||q[1];continue}rest.push(w)}
  if(!tm&&ck)tm=tmFromClock(ck.hh);return{ie,tm,clk,loc:rest.join(' - ')}}
 function rStory(b){const PR=presenceOf(model()),S=PR.S,CC={};PR.N.forEach((n,i)=>CC[n]=CPAL[i%CPAL.length]);const sc=(n,i)=>{const c=PR.M[n][i];return c.w+c.cue*5+c.ment};
  if(!S.length){b.append(h('p',{className:'mu'},'لا توجد '+WD().us+' بعد. أنشئ بعض '+WD().us+' لتظهر في اللوحة.'));return}
@@ -919,19 +921,19 @@ const sv=(t,a,...k)=>{const e=document.createElementNS(NS,t);for(const n in a)e.
 const stx=(x,y,s,an,css)=>{const e=sv('text',{x,y,'text-anchor':an||'middle'});e.textContent=s;e.setAttribute('style','font:10px var(--ui);fill:var(--mu);'+(css||''));return e};
 const toks=s=>nz(norm(String(s||''))).replace(/[،,.؟?!:؛;"«»()\-–—…*]/g,' ').split(/\s+/).filter(Boolean);
 const mkSet=s=>new Set(s.split(' ').map(nz));
-function presenceOf(m){const S=scenesOf(m),N=namesOf(m),M={},vs={};N.forEach(n=>{M[n]=S.map(()=>({cue:0,ment:0,w:0}));vs[n]=['','و','ب','ل','ف','ك'].map(p=>' '+p+n+' ')});let sp=null;
- for(const r of m.rows){const si=r.sc-1;if(r.t==='character'){sp=cue(r.x);if(M[sp]&&si>=0)M[sp][si].cue++;continue}
-  if(r.t==='dialogue'||r.t==='parenthetical'){if(sp&&M[sp]&&si>=0)M[sp][si].w+=wc(r.x)}else sp=null;
-  if(si>=0&&r.x){const f=flat(r.x);for(const n of N)if(vs[n].some(v=>f.indexOf(v)>=0))M[n][si].ment++}}
+function presenceOf(m){const S=scenesOf(m),N=namesOf(m),M={},vs={},byK={};N.forEach(n=>{const k=zn(n);byK[k]=n;M[n]=S.map(()=>({cue:0,ment:0,w:0}));vs[n]=['','و','ب','ل','ف','ك','وب','ول','فب','فل'].map(p=>' '+p+k+' ');if(k.startsWith('ال'))vs[n].push(' لل'+k.slice(2)+' ',' ولل'+k.slice(2)+' ')});let sp=null;
+ for(const r of m.rows){const si=r.sc-1;if(r.t==='character'){sp=byK[zn(cue(r.x))]||null;if(sp&&si>=0)M[sp][si].cue++;continue}
+  if(r.t==='dialogue'){if(sp&&si>=0)M[sp][si].w+=wc(r.x)}else if(r.t!=='parenthetical')sp=null;
+  if(si>=0&&r.x&&!isHead(r.t)){const f=zn(flat(r.x));for(const n of N)for(const v of vs[n])for(let q=f.indexOf(v);q>=0;q=f.indexOf(v,q+v.length-1))M[n][si].ment++}}
  return{S,N,M}}
 function healthOf(s,i){const o=plan.sc[s.id]||{},t=k=>!!String(o[k]||'').trim(),c=[['الهدف',t('g')],['الصراع',t('c')],['التحول',t('r')],['الشحنة العاطفية',o.e!==undefined&&o.e!=='']];return{pct:Math.round(100*c.filter(x=>x[1]).length/4),miss:c.filter(x=>!x[1]).map(x=>x[0])}}
 function dashRender(b){const m=model(),S=scenesOf(m),N=S.length;
  if(N<2){b.append(h('p',{className:'mu'},'أضف '+WD().us+' (اثنين على الأقل) لتظهر اللوحة.'));return}
  const P=presenceOf(m),HS=S.map((s,i)=>healthOf(s,i)),pl=plan.pl=plan.pl||[];
  const eff=S.map((s,i)=>{const o=plan.sc[s.id]||{},mv=o.e===undefined||o.e===''?null:+o.e;return mv!==null?{v:mv,man:1}:null});
- const dwt=S.reduce((a,s)=>a+s.dw,0),wt=S.reduce((a,s)=>a+s.w,0),hav=Math.round(HS.reduce((a,x)=>a+x.pct,0)/N);
+ const dwt=S.reduce((a,s)=>a+s.dw,0),bwt=S.reduce((a,s)=>a+s.bw,0),wt=S.reduce((a,s)=>a+s.w,0),hav=Math.round(HS.reduce((a,x)=>a+x.pct,0)/N);
  const tile=(v,l)=>h('div',{className:'card',style:'flex:1;min-width:78px;text-align:center;margin:4px 0'},h('div',{className:'big'},v),h('div',{className:'mu'},l));
- b.append(h('b',{},'لوحة الحكاية'),h('div',{className:'r',style:'flex-wrap:wrap;gap:6px'},tile(fmt(m.pages),'صفحة'),tile(fmt(N),WD().us),tile(MODE==='nv'?fmt(wt):fmt(Math.round(100*dwt/Math.max(wt,1)))+'٪',MODE==='nv'?'كلمة':'حوار'),tile(fmt(hav)+'٪','اكتمال')));
+ b.append(h('b',{},'لوحة الحكاية'),h('div',{className:'r',style:'flex-wrap:wrap;gap:6px'},tile(fmt(m.pages),'صفحة'),tile(fmt(N),WD().us),tile(MODE==='nv'?fmt(wt):fmt(Math.round(100*dwt/Math.max(bwt,1)))+'٪',MODE==='nv'?'كلمة':'حوار'),tile(fmt(hav)+'٪','اكتمال')));
  /* chart */
  const ranked=P.N.map(n=>({n,sc:P.M[n].map(c=>Math.min(1,(c.cue+c.ment*.5)/3))})).map(o=>({...o,t:o.sc.reduce((a,x)=>a+x,0)})).filter(o=>o.t>0).sort((a,c)=>c.t-a.t).slice(0,8);
  const LBL=88,cw=Math.max(14,Math.min(36,Math.floor(540/N))),Wt=LBL+N*cw+10,X=i=>Wt-LBL-(i+.5)*cw,yB=20,hB=58,yE=yB+hB+22,yS=yE+96,yP=yS+40,Ht=yP+ranked.length*17+14;
@@ -2135,19 +2137,19 @@ TOOLS.tell=['tell','احكيها',rTell];TOOLS.next=['next','أعمل إيه؟',
 window.__hkAI={FMT_NOTE,showAI:()=>showAI(),run,ACTS,SACTS,parseTagged,between,scopeData,applyRes,get RES(){return RES}};
 
 /* ===================== 📊 إحصائيات العمل ===================== */
-function statsData(){const m=model(),PR=presenceOf(m),S=PR.S,N=PR.N,nS=S.length,words=m.rows.reduce((a,r)=>a+wc(r.x),0),dw=S.reduce((a,s)=>a+s.dw,0);
+function statsData(){const m=model(),PR=presenceOf(m),S=PR.S,N=PR.N,nS=S.length,words=m.rows.reduce((a,r)=>a+wc(r.x),0),dw=S.reduce((a,s)=>a+s.dw,0),body=S.reduce((a,s)=>a+s.bw,0);
  const C=N.map(n=>{const A=PR.M[n];let ap=[],sp=[],lines=0,w=0,ment=0;A.forEach((c,i)=>{if(c.cue||c.ment)ap.push(i);if(c.cue)sp.push(i);lines+=c.cue;w+=c.w;ment+=c.ment});
   let gap=0,gs=-1;for(let k=1;k<ap.length;k++){const g=ap[k]-ap[k-1]-1;if(g>gap){gap=g;gs=ap[k-1]}}
   const co={};ap.forEach(i=>N.forEach(o=>{if(o!==n){const q=PR.M[o][i];if(q.cue||q.ment)co[o]=(co[o]||0)+1}}));const pt=Object.entries(co).sort((a,b)=>b[1]-a[1])[0];
   const pct=nS?ap.length/nS:0,role=(plan.chars[n]||{}).role||'';
   return{n,ap,sp,lines,w,ment,gap,gs,pct,first:ap.length?ap[0]:-1,last:ap.length?ap[ap.length-1]:-1,partner:pt?pt[0]+' ('+fmt(pt[1])+')':'',role,auto:pct>=.4?'رئيسية':pct>=.15?'ثانوية':ap.length?'عابرة':'لم تظهر'}}).sort((a,b)=>(b.ap.length-a.ap.length)||(b.w-a.w));
- const LOC={},IE={داخلي:0,خارجي:0,'غير محدد':0},TM={};if(MODE==='sp')S.forEach((s,i)=>{const hp=headParts(s.x||''),l=hp.loc||'(بدون مكان)';(LOC[l]=LOC[l]||{n:l,sc:[],h:0}).sc.push(i);LOC[l].h+=s.h;IE[hp.ie||'غير محدد']++;const t=hp.tm||'غير محدد';TM[t]=(TM[t]||0)+1});
- return{m,S,N,C,nS,words,dw,LOC:Object.values(LOC).sort((a,b)=>b.sc.length-a.sc.length),IE,TM}}
+ const LOC={},IE={داخلي:0,خارجي:0,'داخلي/خارجي':0,'غير محدد':0},TM={};if(MODE==='sp')S.forEach((s,i)=>{const hp=headParts(s.x||''),l=hp.loc||'(بدون مكان)';(LOC[l]=LOC[l]||{n:l,sc:[],h:0}).sc.push(i);LOC[l].h+=s.h;IE[hp.ie||'غير محدد']++;const t=hp.tm||'غير محدد';TM[t]=(TM[t]||0)+1});
+ return{m,S,N,C,nS,words,body,dw,LOC:Object.values(LOC).sort((a,b)=>b.sc.length-a.sc.length),IE,TM}}
 function statsWarn(D){const W=[],u=WD().u,us=WD().us;if(D.nS<3)return W;
  D.C.forEach(c=>{if(!c.ap.length)W.push('«'+c.n+'» مسجلة كشخصية لكنها لا تظهر في أي '+u+'.');else if(c.ap.length===1&&c.lines>0)W.push('«'+c.n+'» تظهر في '+u+' واحد فقط ('+fmt(c.first+1)+'): هل ممكن دمجها مع شخصية تانية؟');
   if(c.pct>=.15&&c.gap>=Math.max(4,Math.round(D.nS*.3)))W.push('«'+c.n+'» تختفي '+fmt(c.gap)+' '+us+' متتالية (بعد '+u+' '+fmt(c.gs+1)+'): الجمهور ممكن ينساها، فكّر في ظهور أو ذكر في النص.');});
  const top=D.C[0];if(top&&top.first>Math.max(2,D.nS*.12))W.push('أكثر شخصية حضورًا «'+top.n+'» أول ظهور لها في '+u+' '+fmt(top.first+1)+': البطل عادة يظهر بدري.');
- if(MODE==='sp'){const p=D.words?D.dw/D.words:0;if(p>.75)W.push('الحوار '+fmt(Math.round(p*100))+'٪ من النص: السيناريو «كلامي» زيادة، حوّل جزء منه لصورة وفعل.');if(p<.2&&D.words>800)W.push('الحوار '+fmt(Math.round(p*100))+'٪ بس: تأكد إن الشخصيات بتتكلم كفاية.');
+ if(MODE==='sp'){const p=D.body?D.dw/D.body:0;if(p>.75)W.push('الحوار '+fmt(Math.round(p*100))+'٪ من النص: السيناريو «كلامي» زيادة، حوّل جزء منه لصورة وفعل.');if(p<.2&&D.words>800)W.push('الحوار '+fmt(Math.round(p*100))+'٪ بس: تأكد إن الشخصيات بتتكلم كفاية.');
   const lng=D.S.map((s,i)=>[i,s.h/PL]).filter(x=>x[1]>4);if(lng.length)W.push('مشاهد أطول من ٤ صفحات: '+lng.slice(0,8).map(x=>fmt(x[0]+1)).join('، ')+'. المشهد الطويل محتاج سبب قوي.');
   if(D.LOC.length&&D.LOC[0].sc.length>D.nS*.5&&D.nS>6)W.push('أكتر من نص المشاهد في مكان واحد («'+D.LOC[0].n+'»): ممتاز للميزانية، بس راقب الملل البصري.')}
  return W}
@@ -2165,7 +2167,7 @@ function rStats(b){const D=statsData(),u=WD().u,us=WD().us;
  if(!D.nS){b.append(mu('لسه مفيش '+us+'. اكتب '+(MODE==='sp'?'عناوين مشاهد (مثلًا: مشهد ١ - داخلي - شقة فهيم - ليل)':'عناوين فصول')+' وشخصيات، والإحصائيات هتطلع لوحدها.'));return}
  const tile=(v,l)=>$('div',{style:'flex:1 1 30%;min-width:90px;border:1px solid var(--bd);border-radius:12px;padding:8px;text-align:center'},$('div',{style:'font-size:20px;font-weight:800;color:var(--ac)'},v),$('div',{className:'mu',style:'margin:0'},l));
  b.append(mu('تقرير كامل عن العمل زي تقارير Final Draft وMovie Magic: الأرقام، الشخصيات وأدوارها وظهورها، الأماكن، والتنبيهات. اضغط على أي رقم '+u+' تروحله.'),
-  $('div',{style:'display:flex;flex-wrap:wrap;gap:6px'},MODE==='sp'?tile(fmt(D.m.pages),'صفحة ≈ دقيقة'):tile(fmt(D.words),'كلمة'),tile(fmt(D.nS),us),tile(fmt(D.C.length),'شخصية'),MODE==='sp'?tile(fmt(D.LOC.length),'مكان'):tile(fmt(Math.max(1,Math.round(D.words/200))),'دقيقة قراءة'),tile(fmt(Math.round(D.words/D.nS)),'كلمة/'+u),tile(fmt(D.words?Math.round(100*D.dw/D.words):0)+'٪','حوار')));
+  $('div',{style:'display:flex;flex-wrap:wrap;gap:6px'},MODE==='sp'?tile(fmt(D.m.pages),'صفحة ≈ دقيقة'):tile(fmt(D.words),'كلمة'),tile(fmt(D.nS),us),tile(fmt(D.C.length),'شخصية'),MODE==='sp'?tile(fmt(D.LOC.length),'مكان'):tile(fmt(Math.max(1,Math.round(D.words/200))),'دقيقة قراءة'),tile(fmt(Math.round(D.words/D.nS)),'كلمة/'+u),tile(fmt(D.body?Math.round(100*D.dw/D.body):0)+'٪','حوار')));
  const W=statsWarn(D);if(W.length)b.append(card($('b',{},'⚠️ تنبيهات'),...W.map(w=>$('div',{style:'font-size:14px;margin:4px 0'},'• '+w))));
  /* جدول الشخصيات */
  const jumpTo=i=>{const s=D.S[i];s&&s.e&&jump(s.e)};const lk=i=>$('span',{className:'lk',onclick(){jumpTo(i)}},fmt(i+1));
@@ -2182,7 +2184,7 @@ function rStats(b){const D=statsData(),u=WD().u,us=WD().us;
    D.S.forEach((s,i)=>{const on=c.ap.includes(i),sp=c.sp.includes(i);r.append($('span',{title:u+' '+(i+1)+(sp?' (بيتكلم)':on?' (اتذكر)':''),onclick(){jumpTo(i)},style:'flex:none;cursor:pointer;width:'+cw+'px;height:14px;border-radius:2px;background:'+(sp?CPAL[ci%CPAL.length]:on?'color-mix(in srgb,'+CPAL[ci%CPAL.length]+' 40%,transparent)':'var(--bd)')}))});g.append(r)});
   b.append(card($('b',{},'🗺️ خريطة الظهور'),mu('كل مربع '+u+'. الغامق = بيتكلم، الفاتح = اتذكر بس، الرمادي = غايب.'),g))}
  /* المشاهد: داخلي/خارجي، الوقت، الأماكن */
- if(MODE==='sp'){const tot=D.nS;b.append(card($('b',{},'🎬 المشاهد'),bar('🏠 داخلي',D.IE['داخلي'],tot,'#2a7de1'),bar('🌳 خارجي',D.IE['خارجي'],tot,'#2e9e5b'),D.IE['غير محدد']?bar('❔ مش محدد',D.IE['غير محدد'],tot,'#999'):'',
+ if(MODE==='sp'){const tot=D.nS;b.append(card($('b',{},'🎬 المشاهد'),bar('🏠 داخلي',D.IE['داخلي'],tot,'#2a7de1'),bar('🌳 خارجي',D.IE['خارجي'],tot,'#2e9e5b'),D.IE['داخلي/خارجي']?bar('🚪 داخلي/خارجي',D.IE['داخلي/خارجي'],tot,'#7a5bd6'):'',D.IE['غير محدد']?bar('❔ مش محدد',D.IE['غير محدد'],tot,'#999'):'',
    $('b',{style:'display:block;margin-top:8px;font-size:14px'},'الوقت'),...Object.entries(D.TM).sort((a,b)=>b[1]-a[1]).map(([t,v])=>bar((/ليل|مساء|فجر/.test(t)?'🌙 ':/غروب|شروق/.test(t)?'🌅 ':t==='غير محدد'?'❔ ':'☀️ ')+t,v,tot,/ليل|مساء|فجر/.test(t)?'#3f56c4':'#e0962b'))));
   b.append(card($('b',{},'📍 الأماكن ('+fmt(D.LOC.length)+')'),mu('مفيد لجدول التصوير والميزانية: المشاهد اللي في نفس المكان بتتصور مع بعض.'),...D.LOC.map(l=>$('div',{style:'border-top:1px solid var(--bd);padding:6px 0;font-size:14px'},$('b',{},l.n),' — '+fmt(l.sc.length)+' مشهد، ≈ '+fmt(+(l.h/PL).toFixed(1))+' صفحة: ',...l.sc.flatMap((i,k)=>[k?'، ':'',lk(i)])))))}
  /* أطوال المشاهد/الفصول */
