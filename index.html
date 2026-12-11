@@ -730,7 +730,9 @@ function addDel(id){const s=dels();s.push(id);lsSet('hasp:del',JSON.stringify(s)
 
 /* ---------- Google Drive sync ---------- */
 const DB={db:null,st:'local',CT:{},basT:{},q:Promise.resolve(),timer:null},syncEl=document.getElementById('sync');
-const G={cid:lget('hasp:gcid')||'',tok:null,exp:0,tc:null,fid:null,vfid:null,ids:{}};
+/* الاستوديو على نفس الموقع: لو فيه Client ID محفوظ هناك ناخده بدل ما نطلبه تاني */
+const studioCid=()=>{try{const v=String(JSON.parse(lget('studio_gdrive_v1')||'{}').cid||'').trim();return /\.apps\.googleusercontent\.com$/.test(v)?v:''}catch(e){return''}};
+const G={cid:lget('hasp:gcid')||studioCid(),tok:null,exp:0,tc:null,fid:null,vfid:null,ids:{}};
 try{const t=JSON.parse(lget('hasp:gtok')||'null');if(t&&t.exp>Date.now()+60000){G.tok=t.tok;G.exp=t.exp}}catch(e){}
 const ST_SHORT={local:'على الجهاز',saving:'جارٍ الحفظ…',ok:'في Drive',err:'دون اتصال',auth:'اضغط للاتصال'},ST_LONG={local:'محفوظ على هذا الجهاز',saving:'جارٍ الحفظ في Google Drive…',ok:'محفوظ في Google Drive',err:'دون اتصال، والعمل محفوظ على الجهاز',auth:'اضغط للاتصال بـ Google Drive'};
 const hsEl=document.getElementById('hsync');
