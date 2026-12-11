@@ -1043,6 +1043,12 @@ refreshForm();
 const smenu=document.getElementById('smenu'),APP_TXT='حكّاء: تطبيق عربي لكتابة السيناريو والرواية، يعمل دون إنترنت ويحفظ أعمالك في Google Drive.';
 const appUrl=()=>/^https?:$/.test(location.protocol)?location.origin+location.pathname:'';
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(x){return false}}}
+window.__aiRow=function(t){const row=document.createElement('div');row.className='r';row.style.flexWrap='wrap';
+ const copy=m=>copyText(t).then(ok=>note(ok?m:'تعذّر النسخ'));
+ const cp=document.createElement('button');cp.textContent='📋 انسخ الطلب';cp.onclick=()=>copy('📋 الطلب اتنسخ');row.append(cp);
+ [['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app']].forEach(([n,u])=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='افتح '+n;a.style.padding='6px 8px';a.onclick=()=>{copy('📋 الطلب اتنسخ — الصقه في '+n)};row.append(a)});
+ if(navigator.share){const sh=document.createElement('button');sh.textContent='📤 ابعت لتطبيق';sh.onclick=()=>shareText('حكّاء',t);row.append(sh)}
+ return row};
 async function shareText(title,t){t=String(t||'').trim();if(!t){note('لا يوجد ما يُشارك بعد');return}if(navigator.share){try{await navigator.share({title,text:t});return}catch(e){if(e&&e.name==='AbortError')return}}note(await copyText(t)?'نُسخ النص، الصقه حيث تشاء':'تعذّر النسخ')}
 const shBtn=(title,f)=>h('button',{onclick(){shareText(typeof title==='function'?title():title,f())}},'مشاركة');
 const projName=()=>(idx().find(x=>x.id===pid)||{}).name||KN[MODE].one;
@@ -2061,7 +2067,7 @@ function keyBox(){const inp=$('input',{type:'text',placeholder:'AIza… أو AQ.
   $('div',{className:'r'},$('button',{onclick(){const v=inp.value.trim();if(v.length<20||/\s/.test(v)){note('المفتاح ناقص أو فيه مسافات. انسخه كامل');return}ls(KK,v);ls(MK,null);note('✓ اتحفظ المفتاح');renderTool()}},'حفظ المفتاح'),$('a',{href:'https://aistudio.google.com/apikey',target:'_blank',rel:'noopener'},'افتح صفحة المفتاح')))}
 function rAI(b){const o=AI(),k=gemKey(),sp=gemSpeed();
  b.append(mu('فريقك: سيناريست وروائي ودراماتورج ومحرر ومدقق وباحث. اختار الأمر، أو اكتب طلبك، والنتيجة تقدر تطبقها في النص وترجع فيها بزر التراجع.'));
- b.append($('div',{className:'r'},$('button',{onclick(){ls('hs_manual',manualMode()?null:'1');renderTool()}},manualMode()?'🔌 رجّع الشغل بـ Gemini':'✋ اشتغل يدوي (من غير Gemini)')),manualMode()?mu('الوضع اليدوي شغّال: كل أمر هيديك الطلب تنسخه وتلصقه في Gemini أو ChatGPT، وتلصق الرد هنا.'):'');
+ b.append($('div',{className:'r'},$('button',{onclick(){ls('hs_manual',manualMode()?null:'1');renderTool()}},manualMode()?'🔌 رجّع الشغل بـ Gemini':'✋ اشتغل يدوي (من غير Gemini)')),manualMode()?mu('الوضع اليدوي شغّال: كل أمر هيديك الطلب تنسخه وتلصقه في Claude أو ChatGPT أو Gemini، وتلصق الرد هنا.'):'');
  if(!k&&!manualMode())b.append(keyBox());
  /* النطاق والسرعة */
  const scB=(v,l)=>$('button',{className:'bigb'+((o.sc||'scene')===v?' on':''),style:'padding:8px 4px',onclick(){o.sc=v;savePlan();renderTool()}},l);
@@ -2086,9 +2092,9 @@ function rAI(b){const o=AI(),k=gemKey(),sp=gemSpeed();
   b.append($('b',{style:'display:block;margin-top:10px'},'🕘 آخر النتائج (محفوظة مع العمل)'),L)}}
 function resCard(){const R=RES,c=card($('b',{},R.title));c.id='aires';
  if(R.err)c.append($('div',{style:'color:#b3261e;margin:6px 0'},'⚠️ '+R.err),$('div',{className:'r'},$('button',{onclick(){const a=R.a;RES=null;run(a,AI().q||'')}},'🔁 جرّب تاني')));
- if(R.manual&&!R.out){const pt=$('textarea',{rows:5,placeholder:'الصق رد Gemini أو ChatGPT هنا…'});
-  c.append($('b',{style:'display:block;margin-top:8px'},'✋ الطريقة اليدوية (من غير مفتاح أو لو Gemini زحمة)'),mu('١) انسخ الطلب ٢) افتح gemini.google.com أو ChatGPT والصقه ٣) انسخ الرد والصقه هنا واضغط «استخدم الرد».'),
-   $('div',{className:'r'},$('button',{onclick(){copyText(R.manual).then(ok=>note(ok?'📋 الطلب اتنسخ — الصقه في Gemini':'تعذّر النسخ'))}},'📋 انسخ الطلب'),$('a',{href:'https://gemini.google.com/app',target:'_blank',rel:'noopener'},'افتح Gemini')),pt,
+ if(R.manual&&!R.out){const pt=$('textarea',{rows:5,placeholder:'الصق رد Claude أو ChatGPT أو Gemini هنا…'});
+  c.append($('b',{style:'display:block;margin-top:8px'},'✋ الطريقة اليدوية (من غير مفتاح أو لو Gemini زحمة)'),mu('١) اضغط «افتح» على التطبيق اللي تحبه (الطلب بيتنسخ لوحده) ٢) الصقه هناك ٣) انسخ الرد والصقه هنا واضغط «استخدم الرد».'),
+   window.__aiRow(R.manual),pt,
    $('button',{onclick(){const v=pt.value.trim();if(!v){note('الصق الرد الأول');return}RES=Object.assign({},R,{out:v,err:null});const H=AI().h;H.unshift({t:Date.now(),n:R.title,o:v.slice(0,6000)});H.length=Math.min(H.length,10);savePlan();renderTool()}},'✓ استخدم الرد'))}
  if(R.out){const shown=R.edit?(R.out.split(/===\s*بداية/)[0].trim()):R.out,fin=R.edit?(between(R.out)||R.out):'';
   if(shown)c.append(rich(shown));
@@ -2250,7 +2256,7 @@ const backHub=b=>b.append($('button',{className:'pback',onclick(){openTool('pro'
 const spOnly=b=>{if(MODE==='sp')return false;b.append(mu('الأداة دي للسيناريو بس.'));return true};
 /* أداة صغيرة: يشغّل Gemini ويرجع النص، وإلا يعرض الطريقة اليدوية جوه الكارت */
 function agentBox(host,prompt,onOut,label){host.textContent='';const st=$('div',{className:'mu'},'');
- const manual=()=>{const pt=$('textarea',{rows:4,placeholder:'الصق رد Gemini/ChatGPT هنا…'});host.append(mu('✋ الطريقة اليدوية: انسخ الطلب، الصقه في Gemini أو ChatGPT، وانسخ الرد هنا.'),$('div',{className:'r'},$('button',{onclick(){copyText(prompt).then(ok=>note(ok?'📋 الطلب اتنسخ':'تعذّر'))}},'📋 انسخ الطلب'),$('a',{href:'https://gemini.google.com/app',target:'_blank',rel:'noopener'},'افتح Gemini')),pt,$('button',{onclick(){const v=pt.value.trim();if(v)onOut(v)}},'✓ استخدم الرد'))};
+ const manual=()=>{const pt=$('textarea',{rows:4,placeholder:'الصق رد Claude/ChatGPT/Gemini هنا…'});host.append(mu('✋ الطريقة اليدوية: انسخ الطلب، الصقه في Claude أو ChatGPT أو Gemini، وانسخ الرد هنا.'),window.__aiRow(prompt),pt,$('button',{onclick(){const v=pt.value.trim();if(v)onOut(v)}},'✓ استخدم الرد'))};
  if(!hasKey()){manual();return}
  const ac=new AbortController();host.append(st,$('button',{onclick(){ac.abort()}},'⏹ وقف'));
  AIx.gemRun(prompt,t=>{st.textContent=t},{signal:ac.signal}).then(onOut).catch(e=>{host.textContent='';host.append($('div',{style:'color:#b3261e'},'⚠️ '+e.message));manual()})}
@@ -2404,7 +2410,7 @@ function useAlt(t){const A=ALT;if(!A||!A.e.isConnected)return;flush();commit(tru
 function altCard(){const A=ALT,c=card($('b',{},'✨ بدائل السطر'+(A.who?' — '+A.who:'')),$('div',{className:'mu'},'الأصلي: «'+A.orig+'»'));
  if(A.busy)c.append($('div',{id:'altst',className:'mu'},A.st||'🤖 الفريق بيكتب البدائل…'));
  if(A.err)c.append($('div',{style:'color:#b3261e'},'⚠️ '+A.err));
- if(A.manual&&!A.list.length){const pt=$('textarea',{rows:3,placeholder:'الصق الرد هنا (كل بديل في سطر)…'});c.append($('div',{className:'r'},$('button',{onclick(){copyText(A.manual).then(ok=>note(ok?'📋 اتنسخ — الصقه في Gemini':'تعذّر'))}},'📋 انسخ الطلب'),$('a',{href:'https://gemini.google.com/app',target:'_blank',rel:'noopener'},'افتح Gemini')),pt,$('button',{onclick(){const v=pt.value.trim();if(!v)return;const m=v.match(/\[[\s\S]*\]/);let L=null;try{L=JSON.parse(m[0])}catch(x){}A.list=Array.isArray(L)?L:v.split('\n').map(x=>x.replace(/^[\s\d\-•.)]+/,'').trim()).filter(Boolean).map(x=>({t:x}));renderTool()}},'✓ استخدم الرد'))}
+ if(A.manual&&!A.list.length){const pt=$('textarea',{rows:3,placeholder:'الصق الرد هنا (كل بديل في سطر)…'});c.append(window.__aiRow(A.manual),pt,$('button',{onclick(){const v=pt.value.trim();if(!v)return;const m=v.match(/\[[\s\S]*\]/);let L=null;try{L=JSON.parse(m[0])}catch(x){}A.list=Array.isArray(L)?L:v.split('\n').map(x=>x.replace(/^[\s\d\-•.)]+/,'').trim()).filter(Boolean).map(x=>({t:x}));renderTool()}},'✓ استخدم الرد'))}
  A.list.forEach(x=>c.append($('div',{style:'border-top:1px solid var(--bd);padding:6px 0'},$('div',{style:'font-size:15.5px;line-height:1.7'},'«'+String(x.t||'')+'»'),x.w?$('div',{className:'mu'},x.w):'',$('div',{className:'r',style:'margin:2px 0'},A.used===x.t?$('span',{className:'mu'},'✓ مستخدم'):$('button',{onclick(){useAlt(String(x.t||''))}},'استخدم ده')))));
  c.append($('div',{className:'r'},A.list.length?$('button',{onclick(){lineAlts(A.e)}},'🔁 بدائل تانية'):'',$('button',{onclick(){ALT=null;renderTool()}},'✕ قفل')));return c}
 /* ---------- الأداة ---------- */
@@ -2493,7 +2499,7 @@ function rTurn(b){const D=data(),u=WD().u,us=WD().us;if(!D.length){b.append(mu('
  const M=D.filter(x=>x.has);b.append(mu('منهج روبرت مكّي: كل '+u+' لازم يقلب قيمة (أمان↔خطر، حب↔كراهية…). هنا بتقيس لكل '+u+': القيمة، وبدأ فين وخلص فين، ونوع التحول، والعاطفة وشدتها، وتطلّع البيانات.'));
  const ag=$('div',{});b.append(card($('b',{},'🤖 الفريق يقيس كل '+us),mu('بيقرا العمل ويملا القياس لكل '+u+'. تقدر تعدّل أي رقم بإيدك بعدها.'),$('button',{style:'width:100%',onclick(){const pr=prompt(D);ag.textContent='';
   const fin=t=>{const n=applyJ(D,t);ag.textContent='';note('✓ اتقاس '+fmt(n)+' '+u);renderTool()};
-  if(!(lg('hs_gemkey')||'').trim()){const pt=$('textarea',{rows:3,placeholder:'الصق الرد هنا…'});ag.append(mu('✋ من غير مفتاح: انسخ الطلب، الصقه في Gemini، والصق الرد.'),$('div',{className:'r'},$('button',{onclick(){copyText(pr).then(ok=>note(ok?'📋 اتنسخ':'تعذّر'))}},'📋 انسخ الطلب'),$('a',{href:'https://gemini.google.com/app',target:'_blank',rel:'noopener'},'افتح Gemini')),pt,$('button',{onclick(){if(pt.value.trim())fin(pt.value)}},'✓ استخدم الرد'));return}
+  if(!(lg('hs_gemkey')||'').trim()){const pt=$('textarea',{rows:3,placeholder:'الصق الرد هنا…'});ag.append(mu('✋ من غير مفتاح: انسخ الطلب، الصقه في Claude أو ChatGPT أو Gemini، والصق الرد.'),window.__aiRow(pr),pt,$('button',{onclick(){if(pt.value.trim())fin(pt.value)}},'✓ استخدم الرد'));return}
   const ac=new AbortController(),st=$('div',{className:'mu'},'🤖 بجهّز…');ag.append(st,$('button',{onclick(){ac.abort()}},'⏹ وقف'));
   AIx.gemRun(pr,t=>{st.textContent=t},{signal:ac.signal,temp:.3}).then(fin).catch(e=>{ag.textContent='';ag.append($('div',{style:'color:#b3261e'},'⚠️ '+e.message))})}},'🤖 قِس كل '+us),ag));
  /* ملخص البيانات */
