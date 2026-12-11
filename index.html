@@ -2752,4 +2752,61 @@ document.querySelector('#home .kinds').after(h('button',{id:'hideas',type:'butto
 const top=h('button',{className:'ib',title:'أفكار',type:'button',onclick:open},'💡');top.setAttribute('aria-label','أفكار');document.getElementById('share').before(top);
 count();
 })();
-</script></body></html>
+</script><script>
+/* ================== 📁 فولدر «حكّاء» على الجهاز: كل عمل ملف يتقرا، ويتحدّث لوحده ================== */
+(function(){
+if(typeof window.showDirectoryPicker!=='function')return;
+const ROOT='حكّاء',DIRS={sp:'السيناريوهات',nv:'الروايات'},FULL='نسخة كاملة للاستعادة.json';
+let dir=null,chain=Promise.resolve(),state='',lastSig=lget('hasp:fold:sig')||'';
+/* قاعدة خاصة بحكّاء (الاستوديو على نفس الموقع وله قاعدته) */
+const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('hakkaa_fs',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const kv=async(k,v)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('kv',v===undefined?'readonly':'readwrite'),s=t.objectStore('kv'),r=v===undefined?s.get(k):s.put(v,k);t.oncomplete=()=>{d.close();ok(r.result)};t.onerror=()=>{d.close();no(t.error)}})};
+const ready=kv('dir').then(h=>{dir=h||null}).catch(()=>{});
+const clean=s=>String(s||'').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+|\.+$/g,'').slice(0,60)||'بدون اسم';
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length+':'+h};
+function files(){const out=[],used=new Set(),full=[];
+ for(const x of idx()){const k=x.k==='nv'?'nv':'sp',d=projData(x.id);if(!hasContent(d))continue;full.push({id:x.id,name:x.name,k,doc:d.doc,plan:d.plan});
+  const body=textOf(x.name,d.doc);if(body===String(x.name).trim())continue;
+  let base=clean(x.name),name=base+'.txt',n=2;while(used.has(k+'/'+name.toLowerCase()))name=base+' '+(n++)+'.txt';used.add(k+'/'+name.toLowerCase());
+  out.push({path:[DIRS[k]],name,id:x.id,text:'\ufeff'+body.replace(/\n/g,'\r\n')})}
+ if(full.length)out.push({path:[],name:FULL,id:'',text:JSON.stringify({app:'hasp',v:1,projects:full,chars:[...chars],ideas:window.__ideas?__ideas.all():[]})});
+ return out}
+function textOf(nm,doc){const out=[nm,''];let prev='';
+ for(const p of doc){const t=p.t,x=String(p.x||'').trim();if(!x&&t!=='sep')continue;
+  const tight=(t==='dialogue'||t==='parenthetical')&&(prev==='character'||prev==='parenthetical');
+  if(!tight&&out[out.length-1]!=='')out.push('');
+  out.push(t==='sep'?'* * *':t==='parenthetical'?'('+x+')':x);prev=t}
+ return out.join('\n').trim()}
+const current=()=>{try{flush();writePlan()}catch(e){}const F=files();return {F,sig:hash(F.map(f=>f.path.join('/')+'/'+f.name+f.text).join('\u0001'))}};
+const may=async ask=>{if(!dir)return false;const o={mode:'readwrite'};try{if(await dir.queryPermission(o)==='granted')return true;return !!ask&&await dir.requestPermission(o)==='granted'}catch(e){return false}};
+function show(t){state=t;const el=document.getElementById('foldst');if(el)el.textContent=t}
+async function write(F){const base=dir.name===ROOT?dir:await dir.getDirectoryHandle(ROOT,{create:true});
+ let man={};try{const m=JSON.parse(lget('hasp:fold:man')||'null');if(m&&m.root===dir.name)man=m.files||{}}catch(e){}
+ let i=0;for(const f of F){show('⏳ بحفظ '+(++i)+' من '+F.length+' …');let d=base;for(const p of f.path)d=await d.getDirectoryHandle(p,{create:true});
+  const key=f.path.concat(f.name).join('/'),h=hash(f.text);let same=false;if(man[key]&&man[key].h===h){try{await d.getFileHandle(f.name);same=true}catch(e){}}
+  if(!same){const w=await (await d.getFileHandle(f.name,{create:true})).createWritable();await w.write(f.text);await w.close()}
+  man[key]={h,id:f.id}}
+ /* لو العمل اتغير اسمه: نشيل الملف القديم. العمل الممسوح ملفه بيفضل نسخة */
+ const keep=new Set(F.map(f=>f.path.concat(f.name).join('/'))),alive=new Set(F.map(f=>f.id).filter(Boolean));
+ for(const [key,v] of Object.entries(man)){if(keep.has(key)||!alive.has(v.id))continue;const P=key.split('/'),name=P.pop();
+  try{let d=base;for(const p of P)d=await d.getDirectoryHandle(p);await d.removeEntry(name)}catch(e){if(!e||e.name!=='NotFoundError')continue}delete man[key]}
+ lsSet('hasp:fold:man',JSON.stringify({root:dir.name,files:man}))}
+function pill(on){let b=document.getElementById('foldsync');if(!on){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='foldsync';b.type='button';b.textContent='🔄 حدّث فولدر حكّاء';
+ b.style.cssText='position:fixed;left:12px;bottom:130px;z-index:80;background:#10b981;color:#04130d;border:0;border-radius:24px;padding:10px 14px;font:700 14px inherit;box-shadow:0 4px 14px #0006';
+ b.onclick=async()=>{if(await may(true))sync(true);else note('لازم تدوس «سماح» عشان الفولدر يتحدث')};document.body.append(b)}
+function sync(force){return chain=chain.then(async()=>{await ready;if(!dir)return false;const c=current();if(!c.F.length){if(force)show('مفيش أعمال فيها كلام لسه');return false}
+  if(!force&&c.sig===lastSig)return false;
+  if(!await may(false)){pill(true);return false}
+  await write(c.F);lastSig=c.sig;lsSet('hasp:fold:sig',c.sig);pill(false);
+  show('✅ تم الحفظ: '+c.F.filter(f=>f.id).length+' عمل، الساعة '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}));return true}).catch(e=>{show('❌ الحفظ ما نجحش. دوس «غيّر فولدر الحفظ» واختار Documents.');pill(true);return false})}
+async function pick(){try{const h=await window.showDirectoryPicker({id:'hakkaa',mode:'readwrite'});dir=h;await kv('dir',h);lastSig='';return true}catch(e){if(!e||e.name!=='AbortError')show('❌ الموبايل ما سمحش بالفولدر ده. جرّب Documents.');return false}}
+async function save(){await ready;if(!dir||!await may(true)){if(!await pick())return}await sync(true)}
+const _render=renderPj;
+renderPj=function(msg){_render(msg);const r=row(),s=document.createElement('span');s.id='foldst';s.style.flexBasis='100%';s.textContent=state||'📁 فولدر «حكّاء» على الجهاز: كل عمل ملف تقدر تقراه، وبعد أول حفظ بيتحدّث لوحده.';
+ r.style.flexWrap='wrap';r.append(pb('📁 احفظ على الجهاز',save),pb('📂 غيّر فولدر الحفظ',async()=>{if(await pick())sync(true)}),s);pj.append(r)};
+setInterval(()=>{if(dir&&!document.hidden)sync(false)},8000);
+document.addEventListener('visibilitychange',()=>{if(dir)sync(false)});
+ready.then(()=>{if(dir)setTimeout(()=>sync(false),3000)});
+})();
+</script>
+</body></html>
