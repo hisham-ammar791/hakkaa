@@ -2037,7 +2037,7 @@ function rAI(b){const o=AI();
  if(o.h.length){const L=$('div',{});o.h.forEach((x,i)=>{const d=$('details',{className:'card'},$('summary',{style:'cursor:pointer;font-weight:700'},x.n+' — '+(typeof ago==='function'?ago(x.t):'')),rich(x.o),$('div',{className:'r'},$('button',{onclick(){copyText(x.o).then(ok=>note(ok?'اتنسخ':'تعذّر النسخ'))}},'📋 نسخ'),$('button',{onclick(){o.h.splice(i,1);savePlan();renderTool()}},'🗑️ حذف')));L.append(d)});
   b.append($('b',{style:'display:block;margin-top:10px'},'🕘 آخر النتائج (محفوظة مع العمل)'),L)}}
 function resCard(){const R=RES,c=card($('b',{},R.title));c.id='aires';
- if(R.manual&&!R.out){const pt=$('textarea',{rows:5,placeholder:'الصق رد Claude أو ChatGPT أو Gemini هنا…'});
+ if(R.manual&&!R.out){const pt=$('textarea',{rows:5,placeholder:'الصق رد Claude أو ChatGPT هنا…'});
   c.append($('b',{style:'display:block;margin-top:8px'},'✋ ابعت الطلب وهات الرد'),mu('١) اضغط «افتح» على التطبيق اللي تحبه (الطلب بيتنسخ لوحده) ٢) الصقه هناك ٣) انسخ الرد والصقه هنا واضغط «استخدم الرد».'),
    window.__aiRow(R.manual),pt,
    $('button',{onclick(){const v=pt.value.trim();if(!v){note('الصق الرد الأول');return}RES=Object.assign({},R,{out:v});const H=AI().h;H.unshift({t:Date.now(),n:R.title,o:v.slice(0,6000)});H.length=Math.min(H.length,10);savePlan();renderTool()}},'✓ استخدم الرد'))}
