@@ -1979,6 +1979,8 @@ const ACTS=[
  {k:'research',ic:'🔎',n:'باحث',sc:'all',search:true,ask:1,p:(d,q)=>'أنت الباحث في الفريق. ابحث بدقة عن المعلومات الحقيقية اللازمة لهذا العمل'+(q?' بخصوص: '+q:' (التاريخ، الأماكن، المهن، الطب، القانون، العادات… حسب ما يظهر في النص)')+'. اعرض الحقائق المؤكدة بمصادرها، ثم «كيف تخدم الحكاية»: تفاصيل حسية وأفكار مشاهد مبنية على البحث، و«أخطاء واقعية في النص» إن وُجدت.'},
  {k:'critic',ic:'🎥',n:'ناقد قبل التوليد',sc:'scene',tip:'يطلّع الصعب في التنفيذ وبديله',p:()=>'أنت مخرج وخبير توليد فيديو بالذكاء الاصطناعي (Seedance وVeo وما شابه). قبل أن يصرف الكاتب رصيده على التوليد، راجع هذا الجزء لقطة لقطة. لكل لقطة: ١) المطلوب دراميًا (الإحساس أو المعلومة). ٢) درجة الصعوبة: سهل / متوسط / صعب. ٣) ما الصعب ولماذا (تلامس الأجساد، الأيدي، كتابة عربية داخل الصورة، أكثر من متكلم، حركة كاميرا مع حركة معقدة، ثبات الشخصية، عنف قد ترفضه المنصة…). ٤) البديل: طريقة أسهل توصل لنفس النتيجة (تقسيم اللقطة، رد الفعل بدل الفعل، الصوت خارج الكادر…) دون تغيير الأحداث. ٥) برومبت إنجليزي جاهز للقطة البديلة أو الأصلية إن كانت سهلة، فيه الشخصية والمكان والحركة والكاميرا والإضاءة والصوت، ومدة مقترحة بالثواني، مع إبقاء الحوار بالعربية كما هو. هذه تقديرات لا ضمانات، فقل ذلك إن كنت غير متأكد.'},
  {k:'bible',ic:'📒',n:'مراجع الاستمرارية',sc:'all',tip:'تناقضات + ملف استمرارية',p:()=>'أنت مراجع الاستمرارية. أولًا: اذكر كل تناقض في العمل (شكل الشخصيات وأعمارها وملابسها، الأماكن وترتيبها، الأدوات، التوقيت، من يعرف ماذا ومتى، طريقة كتابة الأسماء) مع رقم المشهد/الفصل والحل المقترح. إن لم تجد تناقضًا فقل ذلك ولا تخترع. ثانيًا: اكتب «ملف الاستمرارية» مختصرًا ومرتبًا (الشخصيات، الأماكن، الأدوات المهمة، خط الزمن، حقائق ثابتة) من النص فقط، دون تأليف تفاصيل غير موجودة (اكتب «غير محدد»). إن كان في المعلومات أعلاه ملف استمرارية سابق فحدّثه ولا تحذف ما أضافه الكاتب. ضع الملف وحده بين ===ملف=== و===نهاية الملف===.'},
+ {k:'know',ic:'🧠',n:'مين يعرف إيه',sc:'all',tip:'خريطة الأسرار والجمهور',p:()=>'تتبّع المعلومات والأسرار في هذا العمل. رقّم '+(MODE==='sp'?'المشاهد':'الفصول')+' بترتيب ظهورها من ١. لكل سر أو معلومة مؤثرة: ما هي؟ من يعرفها ومن أين عرف وفي أي رقم؟ من لا يعرفها؟ ومتى يعرفها الجمهور؟ ثم: «أخطاء المعرفة» (شخصية تتصرف بمعلومة لم تصلها، أو تنسى ما عرفته) مع الموضع والحل. ثم «فرص التشويق»: أين يفيد أن يعرف الجمهور قبل الشخصية أو العكس. اعتمد على النص فقط ولا تخترع أسرارًا.'},
+ {k:'aud',ic:'👥',n:'جمهور تجريبي',sc:'all',tip:'٣ مشاهدين وخريطة الملل',p:()=>'مثّل ثلاثة '+(MODE==='sp'?'مشاهدين':'قرّاء')+' مختلفين: (أ) شاب ملول يمسك الموبايل، (ب) ربة بيت أو موظف يحب الشخصيات والمشاعر، (ج) ناقد خبير. لكل واحد: أين اتشدّ، وأين زهق، وأين لم يفهم، وهل يكمل للآخر ولماذا. كن صريحًا ولا تجامل. ثم أهم ٣ تعديلات. وفي آخر الرد اكتب تقييم الانتباه من ٠ إلى ١٠ لكل '+(MODE==='sp'?'مشهد':'فصل')+' بترتيب ظهوره، سطر لكل واحد بهذه الصيغة بالضبط (الرقم | أ | ب | ج):\n===تقييم===\n1 | 6 | 8 | 7\n===نهاية التقييم==='},
  {k:'lang',ic:'🔤',n:'تدقيق لغوي',sc:'scene',edit:true,p:()=>'دقّق هذا الجزء إملائيًا ونحويًا وعلامات الترقيم فقط، بدون تغيير الأسلوب أو الكلمات أو اللهجة العامية في الحوار. '+FMT_NOTE()}];
 const SACTS=[
  {k:'ss_draft',ic:'🪶',n:'اكتب مسودة قصة قصيرة من الفكرة',sc:'all',edit:'append',p:()=>'اكتب قصة قصيرة كاملة (١٥٠٠–٣٠٠٠ كلمة) من فكرة هذا العمل وملاحظاته: لحظة واحدة مكثفة، أثر واحد، عدد قليل من الشخصيات، بداية من قلب الحدث، وكل جملة تخدم النهاية، ونهاية تنوير أو مفارقة. ابدأ بسطر [فصل] بعنوان القصة. '+FMT_NOTE()},
@@ -2003,17 +2005,17 @@ function applyRes(){if(!RES||!RES.edit)return;const raw=between(RES.out)||RES.ou
   const v=raw.replace(/^\[[^\]]{1,14}\]\s*/gm,'').replace(/\n+/g,' ').trim();e.value=e.value.slice(0,SEL.s)+v+e.value.slice(SEL.en);e.p.x=e.value;fit(e);SEL=null}
  else{const items=parseTagged(raw);if(!items.length){note('الرد مفيهوش نص يتطبق');return}const els=d.els.filter(e=>e.isConnected);if(!els.length){note('الجزء الأصلي مبقاش موجود');return}
   const anchor=els[els.length-1],nw=items.map(q=>mk({t:q.t,x:q.x}));
-  if(RES.edit==='append'){anchor.after(...nw)}else{els[0].before(...nw);els.forEach(e=>e.remove())}
+  if(RES.edit==='append'){anchor.after(...nw);if(els.every(e=>!e.value.trim()))els.forEach(e=>e.remove())}else{els[0].before(...nw);els.forEach(e=>e.remove())}
   nw.forEach(fit);items.filter(q=>q.t==='character').forEach(q=>{const n=norm(q.x);if(n&&n.split(' ').length<=4)chars.add(n)});wr('hasp:chars',chars);setTimeout(()=>jump(nw[0]),50)}
- flush();commit(true);paginate();RES.applied=true;note('✓ اتطبق في النص. لو مش عاجبك اضغط زر التراجع ↶');if(curTool==='ai')renderTool()}
+ flush();commit(true);paginate();RES.applied=true;note('✓ اتطبق في النص. لو مش عاجبك اضغط زر التراجع ↶');if(curTool==='ai'||curTool==='tell')renderTool()}
 /* عرض الرد: عناوين وخط عريض وقوائم */
 function rich(t){const w=$('div',{style:'line-height:1.85;font-size:15px;white-space:pre-wrap;word-break:break-word'});
  String(t).split('\n').forEach(line=>{const hd=line.match(/^\s*#{1,4}\s*(.*)$/),d=$('div',{});const s=hd?hd[1]:line;
   s.split(/(\*\*[^*]+\*\*|https?:\/\/\S+)/).forEach(p=>{if(/^\*\*.+\*\*$/.test(p))d.append($('b',{},p.slice(2,-2)));else if(/^https?:\/\//.test(p))d.append($('a',{href:p,target:'_blank',rel:'noopener',style:'word-break:break-all'},p));else d.append(p.replace(/^(\s*)[*-]\s+/,'$1• '))});
   if(hd){d.style.fontWeight='800';d.style.marginTop='8px';d.style.color='var(--ac)'}w.append(d)});return w}
 /* ميكروفون للطلب */
-function micBtn(ta){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return '';let r=null;const b=$('button',{title:'اكتب طلبك بصوتك',onclick(){if(r){r.stop();return}r=new SR();r.lang='ar-EG';r.interimResults=true;r.continuous=true;const base=ta.value?ta.value+' ':'';
- r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;ta.value=base+s;AI().q=ta.value};r.onend=()=>{r=null;b.textContent='🎤';savePlan()};r.onerror=()=>{};try{r.start();b.textContent='⏹'}catch(e){r=null}}},'🎤');return b}
+function micBtn(ta,key='q'){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return '';let r=null;const b=$('button',{title:'اكتب طلبك بصوتك',onclick(){if(r){r.stop();return}r=new SR();r.lang='ar-EG';r.interimResults=true;r.continuous=true;const base=ta.value?ta.value+' ':'';
+ r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;ta.value=base+s;AI()[key]=ta.value};r.onend=()=>{r=null;b.textContent='🎤';savePlan()};r.onerror=()=>{};try{r.start();b.textContent='⏹'}catch(e){r=null}}},'🎤');return b}
 function rAI(b){const o=AI();
  b.append(mu('فريقك: سيناريست وروائي ودراماتورج ومحرر ومدقق وباحث. اختار الأمر، أو اكتب طلبك، والنتيجة تقدر تطبقها في النص وترجع فيها بزر التراجع.'));
  b.append(mu('كل أمر بيجهّزلك الطلب: تفتح Claude أو ChatGPT أو Gemini، تلصقه، وترجع تلصق الرد هنا.'));
@@ -2040,16 +2042,57 @@ function resCard(){const R=RES,c=card($('b',{},R.title));c.id='aires';
  if(R.manual&&!R.out){const pt=$('textarea',{rows:5,placeholder:'الصق رد Claude أو ChatGPT أو Gemini هنا…'});
   c.append($('b',{style:'display:block;margin-top:8px'},'✋ ابعت الطلب وهات الرد'),mu('١) اضغط «افتح» على التطبيق اللي تحبه (الطلب بيتنسخ لوحده) ٢) الصقه هناك ٣) انسخ الرد والصقه هنا واضغط «استخدم الرد».'),
    window.__aiRow(R.manual),pt,
-   $('button',{onclick(){const v=pt.value.trim();if(!v){note('الصق الرد الأول');return}RES=Object.assign({},R,{out:v});const H=AI().h;H.unshift({t:Date.now(),n:R.title,o:v.slice(0,6000)});H.length=Math.min(H.length,10);savePlan();renderTool()}},'✓ استخدم الرد'))}
+   $('button',{onclick(){const v=pt.value.trim();if(!v){note('الصق الرد الأول');return}RES=Object.assign({},R,{out:v});if(R.a){(AI().done=AI().done||{})[R.a.k]=Date.now();if(R.a.k==='aud'){const sc=audOf(v);if(sc.length)AI().aud=sc}}const H=AI().h;H.unshift({t:Date.now(),n:R.title,o:v.slice(0,6000)});H.length=Math.min(H.length,10);savePlan();renderTool()}},'✓ استخدم الرد'))}
  if(R.out){const shown=R.edit?(R.out.split(/===\s*بداية/)[0].trim()):R.out,fin=R.edit?(between(R.out)||R.out):'';
   if(shown)c.append(rich(shown));
   if(R.edit){c.append($('div',{className:'mu',style:'margin-top:6px'},R.edit==='append'?'هيتضاف بعد '+R.d.label+':':'هيحل مكان '+R.d.label+':'),$('div',{style:'border:1px dashed var(--bd);border-radius:10px;padding:8px;max-height:280px;overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.8;background:var(--bg)'},fin.replace(/^\[([^\]]{1,14})\]\s*/gm,(m,t)=>t==='شخصية'?'\n◆ ':t==='مشهد'?'\n▣ ':t==='فصل'?'\n▣ ':'')));
    c.append($('div',{className:'r'},R.applied?$('span',{className:'mu'},'✓ اتطبق — للرجوع اضغط ↶ تراجع'):$('button',{style:'background:var(--ac);color:#fff;border:0',onclick:applyRes},R.edit==='append'?'➕ ضيفه في النص':'✓ طبّق في النص'),$('button',{onclick(){copyText(fin).then(ok=>note(ok?'اتنسخ':'تعذّر'))}},'📋 نسخ'),$('button',{onclick(){RES=Object.assign({},R,{out:null,applied:false});renderTool()}},'🔁 نسخة تانية'),$('button',{onclick(){RES=null;renderTool()}},'✕')))}
   else c.append($('div',{className:'r'},$('button',{onclick(){copyText(R.out).then(ok=>note(ok?'اتنسخ':'تعذّر'))}},'📋 نسخ'),$('button',{onclick(){RES=Object.assign({},R,{out:null,applied:false});renderTool()}},'🔁 اعمل تاني'),$('button',{onclick(){RES=null;renderTool()}},'✕')))}
+ if(R.out&&R.a&&R.a.k==='aud'){const sc=audOf(R.out);c.append(sc.length?audMap(sc):$('div',{className:'mu'},'الرد مفيهوش جدول التقييم، فمفيش خريطة. التقرير فوق.'))}
  if(R.out&&R.a&&R.a.k==='bible')c.append($('div',{className:'r'},$('button',{style:'background:var(--ac);color:#fff;border:0',onclick(){const f=bibleOf(R.out);if(!f){note('الرد مفيهوش ملف واضح. انسخه والصقه في خانة «ملف الاستمرارية» تحت');return}const o=AI();if(String(o.bible||'').trim()&&!confirm('هيحل مكان ملف الاستمرارية القديم. تكمّل؟'))return;o.bible=f;savePlan();note('✓ اتحفظ ملف الاستمرارية');renderTool()}},'💾 احفظه كملف استمرارية')));
  return c}
 IC.ai='<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/><path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6z"/>';
 TOOLS.ai=['ai','فريق الكتابة',rAI];
+/* ---------- 👥 خريطة الملل ---------- */
+const audOf=t=>{const m=String(t||'').match(/===\s*تقييم\s*===([\s\S]*?)(?:===\s*نهاية التقييم\s*===|$)/);if(!m)return[];
+ const en=x=>x.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632);return en(m[1]).split('\n').map(l=>(l.match(/\d+(?:\.\d+)?/g)||[]).map(Number)).filter(a=>a.length>=4).map(a=>({n:a[0],v:a.slice(1,4).map(x=>Math.max(0,Math.min(10,x)))}))};
+function audMap(sc){const S=scenesOf(model()),u=WD().u;return card($('b',{},'🌡️ خريطة الملل'),mu('أحمر = زهق، أصفر = عادي، أخضر = مشدود. اضغط على السطر يوديك لل'+u+'.'),...sc.map(r=>{const avg=r.v.reduce((a,x)=>a+x,0)/r.v.length,x=S[r.n-1];
+ return $('button',{style:'display:flex;align-items:center;gap:8px;width:100%;margin:3px 0;padding:5px 8px;text-align:start',onclick(){x&&x.e&&jump(x.e)}},$('span',{style:'width:34%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px'},fmt(r.n)+'. '+(x?x.x:'')),
+  $('span',{style:'flex:1;height:10px;background:var(--bd);border-radius:6px;overflow:hidden'},$('span',{style:'display:block;height:100%;width:'+avg*10+'%;background:'+(avg<5?'#d6453d':avg<7?'#d9a514':'#2e9e5b')})),$('span',{style:'font-size:13px'},fmt(+avg.toFixed(1))))}))}
+/* ---------- 🎙️ احكيها وهو يكتبها ---------- */
+function tellRun(){const o=AI(),q=String(o.tell||'').trim();if(q.length<15){note('احكي أكتر شوية الأول');return}
+ let R=lastTa&&lastTa.isConnected?sceneRange(lastTa):[];if(!R.length&&root.lastElementChild)R=sceneRange(root.lastElementChild);
+ const sp=MODE==='sp',d={kind:'scene',label:'الجزء الحالي',els:R};
+ const body='الكاتب يحكي بكلامه العادي ما يريد أن يحدث. حوّل حكيه إلى '+(sp?'مشهد أو مشاهد سيناريو (عنوان المشهد: المكان والوقت، ووصف بصري، وحوار)':'سرد روائي (وصف وحوار)')+'. التزم بأحداثه وترتيبها وأسماء شخصياته ولهجته، ولا تضف أحداثًا أو شخصيات من عندك، ولو فيه شيء ناقص اختر أبسط حل واذكره. '+FMT_NOTE();
+ const prompt=CREW+'\n\n'+[workInfo(),'','آخر جزء مكتوب (للسياق فقط، لا تعد كتابته):','"""',serEls(R)||'(لا يوجد نص بعد)','"""','','حكي الكاتب:','"""',q,'"""','','المطلوب: '+body].join('\n');
+ RES={title:'🎙️ احكيها وهو يكتبها',manual:prompt,edit:'append',d,a:{k:'tell'}};renderTool()}
+function rTell(b){const o=AI();b.append(mu('احكي المشهد بالعامية كأنك بتحكيه لصاحبك، بالصوت أو بالكتابة، وهيرجعلك نص منسّق تضيفه بضغطة.'));
+ const ta=$('textarea',{rows:7,placeholder:'مثال: فهيم داخل الصيدلية متعصب عشان الدوا خلص، والدكتور بيحاول يهديه ويقوله البديل، وفي الآخر فهيم يكتشف إنه جاي في اليوم الغلط…',value:o.tell||'',oninput(e){o.tell=e.target.value;savePlan()}});
+ b.append(card(ta,$('div',{className:'r'},micBtn(ta,'tell'),$('button',{style:'flex:1;background:var(--ac);color:#fff;border:0;min-height:44px',onclick:tellRun},'✍️ اكتبهالي'),$('button',{onclick(){if(!o.tell||confirm('تمسح الحكي؟')){o.tell='';savePlan();renderTool()}}},'🗑️'))));
+ if(RES&&RES.a&&RES.a.k==='tell')b.append(resCard())}
+/* ---------- 🧭 أعمل إيه دلوقتي؟ ---------- */
+let SKIP=0;
+function nextSteps(){const o=AI(),i=plan.idea||{},m=model(),S=scenesOf(m),w=[...root.children].reduce((a,e)=>a+wc(e.value),0),u=WD().u,us=WD().us,D=o.done||{},L=[],c=x=>String(x||'').trim();
+ const add=(t,why,btn,go)=>L.push({t,why,btn,go}),cmd=k=>()=>{openTool('ai');run(ACTS.find(a=>a.k===k),'')},tool=k=>()=>openTool(k);
+ if(w<60&&!c(i.idea)&&!c(i.log))add('اكتب فكرتك في سطرين','لسه مفيش فكرة ولا نص، ودي أول حاجة كل الأدوات بتبني عليها.','افتح الفكرة',tool('idea'));
+ if(w<60)add('احكي أول '+u,'الصفحة الفاضية أصعب حاجة. احكيها بكلامك بس.','🎙️ احكيها',tool('tell'));
+ const N=namesOf(m);if(w>=60&&N.length&&!N.some(n=>c((plan.chars[n]||{}).w)))add('حدد كل شخصية عايزة إيه','عندك '+fmt(N.length)+' شخصية، ومفيش واحدة مكتوب هدفها. من غير هدف مفيش صراع.','افتح الشخصيات',tool('chars'));
+ if(w>=60&&S.length<5)add('كمّل ال'+u+' اللي بعده','عندك '+fmt(S.length)+' '+us+' بس. دلوقتي وقت الكتابة مش المراجعة.','🎙️ احكيها',tool('tell'));
+ if(S.length>=5){
+  if(!Object.values(plan.beats||{}).some(q=>q&&(c(q.t)||q.sc)))add('اربط المحطات الأساسية','عشان تعرف الحكاية ماشية على بناء ولا تايهة.','افتح المحطات',tool('beats'));
+  if(!c(o.bible))add('اعمل ملف استمرارية','يمسك التناقضات ويتبعت مع كل طلب بعد كده.','📒 مراجع الاستمرارية',cmd('bible'));
+  if(!D.know)add('شوف مين يعرف إيه','يكشف الأسرار اللي ضاعت وفرص التشويق.','🧠 مين يعرف إيه',cmd('know'));
+  if(!D.aud)add('اعرضه على جمهور تجريبي','تعرف فين الملل قبل ما حد حقيقي يقرا.','👥 جمهور تجريبي',cmd('aud'));
+  if(o.aud&&o.aud.length){const av=r=>r.v.reduce((a,x)=>a+x,0)/r.v.length,low=o.aud.slice().sort((a,z)=>av(a)-av(z))[0],x=S[low.n-1];if(x&&av(low)<6)add('قوّي ال'+u+' رقم '+fmt(low.n),'ده أضعف '+u+' عند الجمهور التجريبي.','روح له',()=>jump(x.e))}
+  if(!D.doctor)add('اعرضه على دكتور الحكاية','تقرير بالعيوب مرتبة قبل المسودة الجاية.','🩺 اكتشف العيوب',cmd('doctor'))}
+ add('اكتب ١٠ دقايق من غير ما تقف','أو لو واقف، افتح سدة الكاتب.','💡 سدة الكاتب',tool('block'));return L}
+function rNext(b){const L=nextSteps(),x=L[SKIP%L.length];
+ b.append(card($('div',{className:'mu'},'خطوتك الجاية'),$('b',{style:'display:block;font-size:19px;margin:6px 0'},x.t),$('div',{style:'line-height:1.8;margin-bottom:10px'},x.why),
+  $('button',{style:'width:100%;min-height:48px;background:var(--ac);color:#fff;border:0;font-weight:800',onclick(){SKIP=0;x.go()}},x.btn),
+  L.length>1?$('button',{style:'width:100%;margin-top:6px',onclick(){SKIP++;renderTool()}},'مش دلوقتي، هات غيرها'):''))}
+IC.tell='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/>';
+IC.next='<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>';
+TOOLS.tell=['tell','احكيها',rTell];TOOLS.next=['next','أعمل إيه؟',rNext];
 window.__hkAI={FMT_NOTE,showAI:()=>showAI(),run,ACTS,SACTS,parseTagged,between,scopeData,applyRes,get RES(){return RES}};
 
 /* ===================== 📊 إحصائيات العمل ===================== */
@@ -2168,7 +2211,7 @@ const {HINFO,HT,NVOK}=window.__hub;HINFO.ai=['فريق الكتابة 🤖','أ�
 NVOK.add('ai');NVOK.add('stats');NVOK.add('short');
 if(HT[0]&&Array.isArray(HT[0][2]))HT[0][2].unshift('ai','stats');HT.push(['ai','🤖 الفريق',['ai','stats','short']]);
 const _ok0=window.__okIn0;window.__okIn0=k=>k==='short'?MODE==='nv':(k==='ai'||k==='stats')?true:(_ok0?_ok0(k):true);
-for(const m of['sp','nv']){const R=RAIL[m];if(!R.includes('ai'))R.splice(0,0,'ai');if(!R.includes('stats'))R.splice(R.indexOf('pro')>=0?R.indexOf('pro'):R.length,0,'stats')}
+for(const m of['sp','nv']){const R=RAIL[m];if(!R.includes('ai'))R.splice(0,0,'ai');if(!R.includes('tell'))R.splice(1,0,'tell','next');if(!R.includes('stats'))R.splice(R.indexOf('pro')>=0?R.indexOf('pro'):R.length,0,'stats')}
 const _sm=setMode;setMode=function(k){_sm.apply(this,arguments);applySS();try{const R=RAIL.nv,i=R.indexOf('short');if(MODE==='nv'&&isShort()&&i<0){R.splice(1,0,'short');buildRail()}else if(i>=0&&!isShort()){R.splice(i,1);buildRail()}}catch(e){}};
 const _lp=loadPlan;loadPlan=function(){_lp.apply(this,arguments);try{setMode(MODE)}catch(e){}};
 const _wp=writePlan;writePlan=function(){_wp.apply(this,arguments);applySS();try{const R=RAIL.nv,i=R.indexOf('short');if(MODE==='nv'&&((isShort()&&i<0)||(!isShort()&&i>=0)))setMode(MODE)}catch(e){}};
@@ -2507,7 +2550,7 @@ btn('🎬 ابعت لاستوديو الإخراج',()=>openTool('tostudio'));
 
 /* ---------- 🧭 الوضع البسيط والمحترف ---------- */
 const FULL={sp:RAIL.sp.slice(),nv:RAIL.nv.slice()};
-const SIMPLE_RAIL=['ai','style','idea','chars','scn','pro'];
+const SIMPLE_RAIL=['next','tell','ai','style','idea','chars','scn','pro'];
 const SIMPLE_HUB=[['✍️ اكتب',['ai','style','block','find','short']],['📊 افهم عملك',['stats','turn','story']],['📤 سلّم واحفظ',['tostudio','xfer','epub','vers','drive']]];
 const isSimple=()=>lg('hasp:simple')!=='0';
 function applyMode(){const s=isSimple();for(const m of['sp','nv']){const R=RAIL[m];R.length=0;R.push(...(s?SIMPLE_RAIL:FULL[m]));}try{setMode(MODE)}catch(e){try{buildRail()}catch(x){}}if(mb)mb.textContent=modeLabel()}
