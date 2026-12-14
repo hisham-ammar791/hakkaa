@@ -460,7 +460,7 @@ const SEQ0=['الإعداد وتقديم العالم','الحدث المحفّ�
 const BEATS=[['الصورة الافتتاحية','1','Opening Image'],['إعلان التيمة','5','Theme Stated'],['الإعداد','1-10','Set-Up'],['المحفّز','12','Catalyst'],['النقاش والتردد','12-25','Debate'],['الدخول إلى الفصل الثاني','25','Break into Two'],['القصة الفرعية B','30','B Story'],['المرح والألعاب','30-55','Fun and Games'],['نقطة المنتصف','55','Midpoint'],['الأشرار يقتربون','55-75','Bad Guys Close In'],['كل شيء ضاع','75','All Is Lost'],['ليلة الروح المظلمة','75-85','Dark Night of the Soul'],['الدخول إلى الفصل الثالث','85','Break into Three'],['النهاية','85-110','Finale'],['الصورة الختامية','110','Final Image']];
 function loadPlan(){try{plan=JSON.parse(localStorage.getItem(KEY+':plan'))||{}}catch(e){plan={}}plan.chars=plan.chars||{};plan.beats=plan.beats||{};plan.sc=plan.sc||{};plan.idea=plan.idea||{};plan.sos=plan.sos||{};plan.seq=plan.seq||SEQ0.map(n=>({name:n,sum:'',a:'',b:''}));try{refreshForm()}catch(e){}}
 function writePlan(){clearTimeout(planT);const s=JSON.stringify(plan),o=lget(KEY+':plan');if(o===s||(o===null&&!planHas(plan)))return;lsSet(KEY+':plan',s);setT(pid);schedulePush()}
-function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||!!(p.wiki&&(p.wiki.world||Object.keys(p.wiki.e||{}).length))||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
+function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||!!(p.wiki&&(p.wiki.world||Object.keys(p.wiki.e||{}).length))||(p.worlds||[]).length>0||(p.rels||[]).length>0||!!(p.split&&p.split.note)||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
 function savePlan(){clearTimeout(planT);planT=setTimeout(writePlan,300)}
 function fld(lab,o,k,rows,ph){return h('label',{className:'f'},h('b',{},lab),h('textarea',{rows:rows||2,placeholder:ph||'',value:o[k]||'',oninput(e){o[k]=e.target.value;savePlan()}}))}
 function coverX(){const o=(plan&&plan.idea)||{},c=v=>String(v||'').trim(),mid=[];if(c(o.by))mid.push((MODE==='nv'?'تأليف: ':'تأليف: ')+c(o.by));if(c(o.base))mid.push(c(o.base));if(c(o.draft))mid.push(c(o.draft));
@@ -2591,10 +2591,118 @@ HINFO.tostudio=['ابعت لاستوديو الإخراج 🎬','السينار�
 const se=HT.find(x=>x[0]==='send');if(se)se[2].unshift('tostudio');
 btn('🎬 ابعت لاستوديو الإخراج',()=>openTool('tostudio'));
 
+/* ---------- 🌍 العوالم · 🔗 العلاقات · ⧉ صفحتين جنب بعض (مستوحاة من إنكتوريا) ---------- */
+(function(){
+const el=(t,a,...k)=>h(t,a||{},...k),mut=t=>el('div',{className:'mu'},t),crd=(...k)=>el('div',{className:'card'},...k);
+const liveRows=()=>[...root.children].map(e=>({t:e.p.t,x:e.value,e}));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const worlds=()=>plan.worlds=Array.isArray(plan.worlds)?plan.worlds:[];
+const rels=()=>plan.rels=Array.isArray(plan.rels)?plan.rels:[];
+const kw=n=>{try{return fmt(n)}catch(e){return String(n)}};
+function copyTxt(t,msg){const done=()=>note(msg||'اتنسخ ✅');
+ try{navigator.clipboard.writeText(t).then(done,()=>fb())}catch(e){fb()}
+ function fb(){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{document.execCommand('copy');done()}catch(e){note('انسخه يدويًا')}a.remove()}}
+function fit(file,max,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.72))};im.onerror=()=>note('الصورة دي مش مقروءة');im.src=r.result};r.readAsDataURL(file)}
+
+/* ===== 🌍 العوالم ===== */
+const KIND={real:'🌍 عالم حقيقي',fan:'🐉 عالم خيالي'};
+const WF=[['geo','الجغرافيا والحدود (قارات، دول، جبال، بحار، مدن)',3],['hist','التاريخ (الحروب، الملوك، الأحداث الكبرى)',3],['cult','الثقافة والعادات والتقاليد',3],['lang','اللغة والأسماء',2],['civ','الحضارات والشعوب والدول المجاورة',2],['rules','قواعد العالم (سحر، تقنية، قوانين خاصة)',2]];
+function imgPrompt(w,what){const p=[];p.push('ارسم '+what+' لعالم روائي اسمه «'+w.name+'».');
+ if(w.desc)p.push('وصف عام: '+w.desc);if(w.geo)p.push('الجغرافيا: '+w.geo);if(w.cult)p.push('الثقافة: '+w.cult);if(w.civ)p.push('الشعوب: '+w.civ);
+ if((w.places||[]).length)p.push('أماكن: '+w.places.map(x=>x.n+(x.d?' ('+x.d+')':'')).join('، '));
+ p.push('الطراز المعماري والأجواء يتناسبوا مع وصف العالم. بدون أي كتابة على الصورة.');return p.join('\n')}
+function rWorld(b){
+ b.append(mut('مكان كل رواية: عالمها وأماكنها وتاريخها وثقافتها. لو الرواية في عالمنا الحقيقي اكتب مدنها وأحياءها، ولو خيالية ابنِ قاراتها وممالكها.'));
+ const nm=el('input',{type:'text',placeholder:'اسم عالم جديد (مثلًا: مملكة رتانيا)'}),kd=el('select',{},...Object.entries(KIND).map(([k,l])=>el('option',{value:k},l)));
+ b.append(el('div',{className:'r'},nm,kd,el('button',{onclick(){const n=nm.value.trim();if(!n)return;worlds().push({id:uid(),name:n,kind:kd.value,desc:'',places:[],u:Date.now()});savePlan();renderTool()}},'➕ عالم')));
+ if(!worlds().length)b.append(mut('لسه ما فيش عوالم. ابدأ بالاسم فوق.'));
+ worlds().forEach(w=>{w.places=w.places||[];
+  const det=el('details',{className:'card'},el('summary',{style:'cursor:pointer;font-weight:700'},(KIND[w.kind]||'🌍').slice(0,2)+' '+w.name+' — '+kw(w.places.length)+' مكان'+(w.img?' 🖼️':'')));
+  const tn=el('input',{type:'text',value:w.name,onchange(e){w.name=e.target.value.trim()||w.name;savePlan();renderTool()}});
+  det.append(el('label',{className:'f'},el('b',{},'الاسم'),tn),fld('وصف عام (مثال: تحيط بها الجبال من جهتين ويحدّها البحر من الثالثة)',w,'desc',3));
+  WF.forEach(([k,l,r])=>det.append(fld(l,w,k,r)));
+  /* الأماكن */
+  det.append(el('b',{style:'display:block;margin-top:8px'},'📍 الأماكن داخل العالم'));
+  const pn=el('input',{type:'text',placeholder:'اسم مكان (مدينة، قلعة، حي…)'});
+  det.append(el('div',{className:'r'},pn,el('button',{onclick(){const n=pn.value.trim();if(!n)return;w.places.push({n,d:''});savePlan();renderTool()}},'➕ مكان')));
+  w.places.forEach((p,i)=>det.append(el('div',{className:'card'},el('div',{className:'r'},el('b',{},p.n),el('button',{onclick(){w.places.splice(i,1);savePlan();renderTool()}},'حذف')),
+   el('textarea',{rows:2,placeholder:'وصفه وتاريخه وطرازه',value:p.d||'',oninput(e){p.d=e.target.value;savePlan()}}))));
+  /* الصورة */
+  det.append(el('b',{style:'display:block;margin-top:8px'},'🖼️ خريطة أو صورة'));
+  det.append(mut('اضغط زر البرومبت، الصقه في ChatGPT أو Gemini، وبعدين احفظ الصورة وارفعها هنا.'));
+  det.append(el('div',{className:'r'},el('button',{onclick(){copyTxt(imgPrompt(w,'خريطة'),'اتنسخ برومبت الخريطة ✅')}},'📋 برومبت خريطة'),el('button',{onclick(){copyTxt(imgPrompt(w,'مشهد عام يوضح الطراز المعماري والأجواء'),'اتنسخ برومبت الصورة ✅')}},'📋 برومبت مشهد'),
+   el('a',{href:'https://chatgpt.com',target:'_blank',rel:'noopener',style:'font-size:13px'},'فتح ChatGPT')));
+  const up=el('input',{type:'file',accept:'image/*',onchange(e){const f=e.target.files&&e.target.files[0];if(!f)return;fit(f,900,d=>{w.img=d;savePlan();renderTool()})}});
+  det.append(up);
+  if(w.img){det.append(el('img',{src:w.img,style:'width:100%;border-radius:10px;margin-top:6px'}),el('button',{onclick(){delete w.img;savePlan();renderTool()}},'إزالة الصورة'))}
+  det.append(el('div',{className:'r'},el('button',{onclick(){copyTxt(worldText(w),'اتنسخ ملف العالم ✅')}},'📄 انسخ ملف العالم'),
+   el('button',{onclick(){if(confirm('حذف عالم «'+w.name+'» بكل تفاصيله؟')){worlds().splice(worlds().indexOf(w),1);savePlan();renderTool()}}},'🗑️ حذف العالم')));
+  b.append(det)})}
+function worldText(w){const L=['العالم: '+w.name+' ('+(KIND[w.kind]||'').slice(2).trim()+')'];if(w.desc)L.push('وصف: '+w.desc);WF.forEach(([k,l])=>{if(w[k])L.push(l.split(' (')[0]+': '+w[k])});(w.places||[]).forEach(p=>L.push('- '+p.n+(p.d?': '+p.d:'')));return L.join('\n')}
+
+/* ===== 🔗 علاقات الشخصيات ===== */
+const RK={f:['🤝 صداقة','#2e9e5b'],e:['⚔️ عداوة','#d0443e'],n:['⚪ حياد','#8a8f98'],l:['❤️ حب','#d6457f'],k:['👪 قرابة','#3b7bd4'],a:['🛡️ تحالف','#c58a12']};
+function partsList(){const P=[];liveRows().forEach(r=>{if(isHead(r.t))P.push({n:P.length+1,h:String(r.x||'').trim()})});return P}
+function chrNames(){try{return namesOf(model())}catch(e){return Object.keys(plan.chars||{})}}
+function relSvg(names){const R=rels();if(!R.length)return null;const S=new Set();R.forEach(r=>{S.add(r.a);S.add(r.b)});const N=[...S],W=320,H=300,cx=W/2,cy=H/2,rad=Math.min(W,H)/2-44,ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');
+ s.setAttribute('viewBox','0 0 '+W+' '+H);s.style.cssText='width:100%;max-width:420px;display:block;margin:6px auto';const pos={};N.forEach((n,i)=>{const a=2*Math.PI*i/N.length-Math.PI/2;pos[n]=[cx+rad*Math.cos(a),cy+rad*Math.sin(a)]});
+ const add=(t,at,txt)=>{const e=document.createElementNS(ns,t);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;s.append(e);return e};
+ R.forEach(r=>{const a=pos[r.a],b=pos[r.b],c=(RK[r.k]||RK.n)[1];add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:c,'stroke-width':2.2,'stroke-dasharray':r.k==='n'?'4 3':'0'})});
+ N.forEach(n=>{const p=pos[n];add('circle',{cx:p[0],cy:p[1],r:6,fill:'#fff',stroke:'#444','stroke-width':1.5});const t=add('text',{x:p[0],y:p[1]+(p[1]<cy?-11:19),'text-anchor':'middle','font-size':12,'font-weight':700,fill:'currentColor'},n)});return s}
+function rRel(b){
+ const names=chrNames();b.append(mut('حدد طبيعة العلاقة بين شخصيتين، والمشهد أو الفصل اللي بيتقابلوا فيه.'));
+ if(names.length<2){b.append(mut('محتاج شخصيتين على الأقل. أضفهم من أداة «الشخصيات».'));}
+ const mk=()=>el('select',{},el('option',{value:''},'— اختر —'),...names.map(n=>el('option',{value:n},n)));
+ const A=mk(),B=mk(),K=el('select',{},...Object.entries(RK).map(([k,v])=>el('option',{value:k},v[0]))),P=partsList(),
+  C=el('select',{},el('option',{value:''},'يتقابلوا في… (اختياري)'),...P.map(p=>el('option',{value:p.n+'|'+p.h},kw(p.n)+' — '+(p.h||'بدون عنوان').slice(0,28)))),D=el('input',{type:'text',placeholder:'ملاحظة (مثال: خانها قبل سنين)'});
+ b.append(crd(el('div',{className:'r'},A,el('span',{},'↔'),B),el('div',{className:'r'},K,C),D,el('button',{onclick(){if(!A.value||!B.value||A.value===B.value){note('اختر شخصيتين مختلفتين');return}
+  const [n,hh]=(C.value||'|').split('|');rels().push({id:uid(),a:A.value,b:B.value,k:K.value,d:D.value.trim(),sc:n?+n:0,sh:hh||''});savePlan();renderTool()}},'➕ أضف العلاقة')));
+ const g=relSvg(names);if(g)b.append(crd(g,el('div',{className:'r',style:'flex-wrap:wrap;justify-content:center'},...Object.values(RK).map(v=>el('span',{className:'mu',style:'color:'+v[1]},v[0])))));
+ rels().forEach((r,i)=>b.append(crd(el('div',{className:'r'},el('b',{},r.a+' ↔ '+r.b),el('span',{style:'color:'+(RK[r.k]||RK.n)[1]},(RK[r.k]||RK.n)[0])),
+  r.sc?mut('بيتقابلوا في: '+kw(r.sc)+' — '+(r.sh||'').slice(0,40)):'',
+  el('textarea',{rows:2,placeholder:'ملاحظة',value:r.d||'',oninput(e){r.d=e.target.value;savePlan()}}),
+  el('div',{className:'r'},r.sc?el('button',{onclick(){const e=[...root.children].filter(x=>isHead(x.p.t))[r.sc-1];if(e)jump(e)}},'انتقل للمشهد'):'',el('button',{onclick(){rels().splice(i,1);savePlan();renderTool()}},'حذف')))))}
+
+/* ===== ⧉ صفحتين جنب بعض ===== */
+const st=document.createElement('style');st.textContent='#splitpane{display:none;position:fixed;z-index:15;background:var(--paper);border:1px solid var(--bd);box-shadow:0 0 24px rgba(20,28,45,.18);flex-direction:column}'
+ +'body.splitOn #splitpane{display:flex}#splitpane .sh{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--bd);background:var(--bar)}#splitpane select{flex:1;min-width:0;font:14px var(--ui);padding:4px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}'
+ +'#splitpane button{border:1px solid var(--bd);background:var(--paper);border-radius:8px;min-height:32px;padding:0 10px;cursor:pointer;color:var(--fg)}#splitpane textarea{flex:1;border:0;outline:0;padding:12px;font:17px/1.9 var(--doc,var(--ui));background:var(--paper);color:var(--fg);resize:none;width:100%;box-sizing:border-box}'
+ +'@media (min-width:900px){#splitpane{top:0;bottom:0;inset-inline-end:0;width:38vw}body.splitOn #ed{padding-inline-end:38vw}}'
+ +'@media (max-width:899px){#splitpane{inset-inline-end:0;inset-inline-start:54px;bottom:0;height:40vh}body.splitOn #ed{padding-bottom:41vh}}';document.head.append(st);
+const pane=el('div',{id:'splitpane'}),sel=el('select',{}),ta=el('textarea',{readOnly:true}),rf=el('button',{title:'تحديث',onclick(){fill(true)}},'↻'),cl=el('button',{title:'إغلاق',onclick(){setSplit(false)}},'✕'),body=el('div',{style:'display:flex;flex:1;min-height:0'},ta);
+pane.append(el('div',{className:'sh'},sel,rf,cl),body);document.body.append(pane);
+function srcs(){const O=[['note','📝 ملاحظاتي (للنسخ واللصق)']];let n=0;liveRows().forEach(r=>{if(isHead(r.t)){n++;O.push(['p'+n,(MODE==='nv'?'':'')+kw(n)+' — '+(String(r.x||'').trim()||'بدون عنوان').slice(0,40)])}});
+ worlds().forEach((w,i)=>O.push(['w'+i,'🌍 '+w.name]));Object.keys(plan.chars||{}).forEach(c=>O.push(['c'+c,'👤 '+c]));return O}
+function partText(n){let k=0,out=[];liveRows().forEach(r=>{if(isHead(r.t))k++;if(k===n)out.push(r.x)});return out.join('\n')}
+function charText(c){const o=(plan.chars||{})[c]||{};return[c,o.role&&'الدور: '+o.role,o.w&&'يريد: '+o.w,o.n&&'يحتاج: '+o.n,o.f&&'العيب: '+o.f,o.a&&'القوس: '+o.a].filter(Boolean).join('\n')+'\n\n'+rels().filter(r=>r.a===c||r.b===c).map(r=>'- '+(r.a===c?r.b:r.a)+': '+(RK[r.k]||RK.n)[0]+(r.d?' — '+r.d:'')).join('\n')}
+let cur='note',tm=null;
+function fill(keep){const v=sel.value||cur;cur=v;const sp=plan.split=plan.split||{};
+ if(v==='note'){ta.readOnly=false;ta.placeholder='اكتب أو الصق ملاحظاتك هنا، وتفضل ظاهرة جنب نصك…';if(!keep||ta.dataset.k!=='note'){ta.value=sp.note||''}ta.dataset.k='note';return}
+ ta.readOnly=true;ta.dataset.k=v;const t=v[0]==='p'?partText(+v.slice(1)):v[0]==='w'?worldText(worlds()[+v.slice(1)]||{name:'',places:[]}):charText(v.slice(1));if(ta.value!==t){const s=ta.scrollTop;ta.value=t;ta.scrollTop=s}}
+ta.addEventListener('input',()=>{if(ta.dataset.k==='note'){(plan.split=plan.split||{}).note=ta.value;savePlan()}});
+function build(){const o=srcs(),keep=cur;sel.textContent='';o.forEach(([k,l])=>sel.append(el('option',{value:k},l)));sel.value=o.some(x=>x[0]===keep)?keep:'note';cur=sel.value;fill(false)}
+sel.addEventListener('change',()=>{cur=sel.value;fill(false)});
+function setSplit(on){document.body.classList.toggle('splitOn',!!on);clearInterval(tm);if(on){build();tm=setInterval(()=>{if(document.body.classList.contains('splitOn')&&cur!=='note')fill(true)},2500)}}
+function rSplit(b){const on=document.body.classList.contains('splitOn');
+ b.append(mut('بتفتح صفحة تانية جنب نصك (أو تحته على الموبايل) أثناء الكتابة: فصل تاني للمراجعة، أو ملف شخصية أو عالم، أو ورقة ملاحظاتك.'),
+  el('button',{className:'bigb'+(on?' on':''),style:'width:100%;min-height:46px;margin-top:8px',onclick(){setSplit(!on);closePanel()}},on?'إغلاق الصفحة الثانية':'افتح الصفحة الثانية'),
+  mut('اختار اللي عايز تشوفه من القائمة اللي فوق الصفحة. زر ↻ بيحدّث النص. الصفحة المعروضة للقراءة فقط، والملاحظات هي الوحيدة القابلة للكتابة.'))}
+
+IC.world='<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.5 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.5-3.6-8.5s1-5.9 3.6-8.5z"/>';
+IC.rel='<circle cx="6" cy="7" r="2.6"/><circle cx="18" cy="7" r="2.6"/><circle cx="12" cy="18" r="2.6"/><path d="M8.4 8.2l2.4 7.2M15.6 8.2l-2.4 7.2M8.7 7h6.6"/>';
+IC.split='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>';
+TOOLS.world=['world','العوالم',rWorld];TOOLS.rel=['rel','العلاقات',rRel];TOOLS.split=['split','صفحتين',rSplit];
+HINFO.world=['العوالم 🌍','ممالك ومدن وتاريخ وثقافة، مع برومبت خريطة وصورة'];HINFO.rel=['علاقات الشخصيات 🔗','صداقة وعداوة وحب وقرابة، مع خريطة'];HINFO.split=['صفحتين جنب بعض ⧉','فصل أو ملف أو ملاحظات جنب نصك'];
+if(HT[0]&&Array.isArray(HT[0][2]))HT[0][2].push('world','rel','split');
+for(const m of['sp','nv']){const R=RAIL[m];const at=Math.max(R.indexOf('wiki'),R.indexOf('chars'))+1||R.length;['world','rel','split'].forEach((k,i)=>{if(!R.includes(k))R.splice(at+i,0,k)})}
+['world','rel','split'].forEach(k=>NVOK.add(k));
+window.__hkWorld={setSplit,worldText};
+})();
+
 /* ---------- 🧭 الوضع البسيط والمحترف ---------- */
 const FULL={sp:RAIL.sp.slice(),nv:RAIL.nv.slice()};
-const SIMPLE_RAIL=['next','tell','ai','style','idea','chars','wiki','scn','pro'];
-const SIMPLE_HUB=[['✍️ اكتب',['ai','style','block','find','short']],['📊 افهم عملك',['stats','turn','story']],['📤 سلّم واحفظ',['tostudio','xfer','epub','vers','drive']]];
+const SIMPLE_RAIL=['next','tell','ai','style','idea','chars','wiki','world','scn','pro'];
+const SIMPLE_HUB=[['✍️ اكتب',['ai','style','block','find','short']],['🌍 ابنِ عالمك',['world','rel','split']],['📊 افهم عملك',['stats','turn','story']],['📤 سلّم واحفظ',['tostudio','xfer','epub','vers','drive']]];
 const isSimple=()=>lg('hasp:simple')!=='0';
 function applyMode(){const s=isSimple();for(const m of['sp','nv']){const R=RAIL[m];R.length=0;R.push(...(s?SIMPLE_RAIL:FULL[m]));}try{setMode(MODE)}catch(e){try{buildRail()}catch(x){}}if(mb)mb.textContent=modeLabel()}
 const modeLabel=()=>isSimple()?'🧭 الوضع: بسيط (اضغط للمحترف)':'🧰 الوضع: محترف (اضغط للبسيط)';
