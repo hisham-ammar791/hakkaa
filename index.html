@@ -462,7 +462,7 @@ function loadPlan(){try{plan=JSON.parse(localStorage.getItem(KEY+':plan'))||{}}c
 function writePlan(){clearTimeout(planT);const s=JSON.stringify(plan),o=lget(KEY+':plan');if(o===s||(o===null&&!planHas(plan)))return;lsSet(KEY+':plan',s);setT(pid);schedulePush()}
 function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||!!(p.wiki&&(p.wiki.world||Object.keys(p.wiki.e||{}).length))||(p.worlds||[]).length>0||(p.rels||[]).length>0||!!(p.split&&p.split.note)||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
 function savePlan(){clearTimeout(planT);planT=setTimeout(writePlan,300)}
-function fld(lab,o,k,rows,ph){return h('label',{className:'f'},h('b',{},lab),h('textarea',{rows:rows||2,placeholder:ph||'',value:o[k]||'',oninput(e){o[k]=e.target.value;savePlan()}}))}
+function fld(lab,o,k,rows,ph){const ta=h('textarea',{rows:rows||2,placeholder:ph||'',value:o[k]||'',oninput(e){o[k]=e.target.value;savePlan()}});const tb=['by','base','draft','contact','sim'].includes(k)?'':h('button',{type:'button',title:'فريق الخانة',style:'float:left;margin:0;padding:2px 8px;font-size:12px;line-height:1.4',onclick(e){e.preventDefault();e.stopPropagation();if(window.__fieldTeam)window.__fieldTeam(lab,o,k,ta)}},'🤖 فريق');return h('label',{className:'f'},h('b',{},lab,tb),ta)}
 function coverX(){const o=(plan&&plan.idea)||{},c=v=>String(v||'').trim(),mid=[];if(c(o.by))mid.push((MODE==='nv'?'تأليف: ':'تأليف: ')+c(o.by));if(c(o.base))mid.push(c(o.base));if(c(o.draft))mid.push(c(o.draft));
  return{mid,foot:c(o.contact)?c(o.contact).split(/\n+/).filter(Boolean).map(l=>/[\u0600-\u06FF]/.test(l)?l:'\u202A'+l+'\u202C'):[]}}
 function simPrompt(){const o=plan.idea||{},c=v=>String(v||'').trim(),L=['ابحث لي في الإنترنت عن ثمانية أعمال (أفلام أو مسلسلات أو روايات) قريبة من فكرتي، من مصر والعالم، ويفضّل أن تكون معروفة وموثّقة.','لكل عمل اكتب: الاسم (والاسم الأصلي إن كان أجنبيًا)، والسنة، والبلد، والنوع، وملخصًا من ثلاثة أسطر دون كشف النهاية، ووجه الشبه بفكرتي، وما يميّز فكرتي عنه.','لا تخترع أعمالًا؛ إن لم تتأكد من وجود عمل فاذكر ذلك صراحة. وفي النهاية اكتب: ما المنطقة التي لم يتناولها أحد منهم وتستطيع فكرتي أن تملأها؟','','فكرتي:'];
@@ -621,7 +621,7 @@ function rStory(b){const PR=presenceOf(model()),S=PR.S,CC={};PR.N.forEach((n,i)=
 function treatBuild(){const S=scenesOf(model());return S.map(s=>{const o=plan.sc[s.id]||{},t=[o.sum,[o.g,o.c,o.r].filter(x=>String(x||'').trim()).join('، ')].find(x=>String(x||'').trim());return (s.lab||s.n)+'. '+(s.x||'')+(t?'\n'+String(t).trim():'')}).join('\n\n')}
 function rTreat(b){const ta=h('textarea',{rows:14,placeholder:'اكتب المعالجة هنا: حكاية العمل كاملة بالنثر، بزمن المضارع، من البداية إلى النهاية، بلا حوار تفصيلي.',value:plan.treat||'',oninput(e){plan.treat=e.target.value;savePlan();cnt.textContent=fmt(wc(plan.treat))+' كلمة'}}),cnt=h('span',{className:'mu'},fmt(wc(plan.treat||''))+' كلمة');
  b.append(h('p',{className:'mu'},'المعالجة هي حكاية '+WD().of+' بالنثر قبل كتابة التفاصيل، وتُرسل غالبًا إلى المنتج أو الناشر قبل المسودة الكاملة. اتبع فيها المحطات الدرامية، واجعلها بين ٣٠٠ و١٥٠٠ كلمة.'),ta,cnt,
-  h('div',{className:'r'},h('button',{onclick(){const t=treatBuild();if(!t){note('لا توجد '+WD().us+' بعد');return}if((plan.treat||'').trim()&&!confirm('استبدال نص المعالجة الحالي بملخصات '+WD().us+'؟'))return;plan.treat=t;savePlan();renderTool()}},'ابنِ من ملخصات '+WD().us),shBtn(()=>projName()+' — معالجة',()=>plan.treat),h('button',{onclick(){copyText(plan.treat||'').then(ok=>note(ok?'نُسخت المعالجة':'تعذّر النسخ'))}},'نسخ')))}
+  h('div',{className:'r'},h('button',{onclick(){const t=treatBuild();if(!t){note('لا توجد '+WD().us+' بعد');return}if((plan.treat||'').trim()&&!confirm('استبدال نص المعالجة الحالي بملخصات '+WD().us+'؟'))return;plan.treat=t;savePlan();renderTool()}},'ابنِ من ملخصات '+WD().us),shBtn(()=>projName()+' — معالجة',()=>plan.treat),h('button',{onclick(){copyText(plan.treat||'').then(ok=>note(ok?'نُسخت المعالجة':'تعذّر النسخ'))}},'نسخ'),h('button',{title:'فريق الخانة',onclick(){if(window.__fieldTeam)window.__fieldTeam('المعالجة',plan,'treat',ta)}},'🤖 فريق')))}
 function openTool(k){if(curTool===k){closePanel();return}menu.hidden=true;curTool=k;panel.hidden=false;renderTool();hl()}
 function buildRail(){rail.textContent='';for(const k of RAIL[MODE]){const b=h('button',{title:tLabel(k),onclick(){openTool(k)}},svgI(k==='scn'&&MODE==='nv'?'chap':TOOLS[k][0]),h('small',{},tLabel(k)));b.dataset.k=k;rail.append(b)}hl()}
 function setMode(k){MODE=k==='nv'?'nv':'sp';PL=MODE==='nv'?29:31;LBL=MODE==='nv'?L_NV:L_SP;NEXT=MODE==='nv'?N_NV:N_SP;document.body.classList.toggle('nv',MODE==='nv');buildTypes();buildRail();smb.hidden=MODE==='nv'}
@@ -2274,6 +2274,51 @@ const _rh=renderHome;renderHome=function(){_rh.apply(this,arguments);try{if(hk!=
   box.append($('div',{className:'card',style:'margin:8px 0;padding:12px;border-radius:14px;border:1px solid var(--bd);border-inline-start:5px solid var(--teal)'},$('b',{style:'font-size:16px'},'📚 '+n),$('div',{className:'mu'},fmt(S.length)+' قصة، '+fmt(W)+' كلمة'),
    $('div',{className:'works',style:'margin-top:6px'},...S.map(o=>workBtn(o.x))),
    $('div',{className:'r',style:'margin-top:6px;gap:6px;flex-wrap:wrap'},$('button',{style:BS,onclick(){const t=prompt('اسم القصة الجديدة في «'+n+'»');if(t===null)return;newWork('nv',t,'short',n);showEditor()}},'➕ قصة جديدة في المجموعة'),$('button',{style:BS,onclick(){collEpub(n)}},'📚 كتاب EPUB للمجموعة'))))}}catch(e){}};
+/* ---------- 🤖 فريق لكل خانة: أدوار الكتابة والأخصائيون والحبكات البديلة ---------- */
+(function(){
+const PLOT=['idea','dev','theme','prem','log','syn','genre','treat'],SEQ=['g','c','r','sum'],CHR=['w','n','f','a'],WLD=['desc'];
+const W=o=>'اكتب نسخة جديدة كاملة للخانة بين السطرين «=== بداية ===» و«=== نهاية ===»، ثم تحتهما سطرين فقط يشرحان ما الذي تغيّر وليه.';
+const GEN=[
+ {ic:'🚀',n:'طوّر الخانة',t:()=>'طوّر محتوى الخانة: أقوى وأوضح وأكثر أصالة، مع الحفاظ على روح الكاتب وما اختاره. '+W()},
+ {ic:'🩺',n:'اكتشف العيوب',t:()=>'افحص الخانة كدكتور حكاية: ما الضعيف، ما المكرر أو المستهلك، ما غير المنطقي، وما الذي يتعارض مع باقي العمل. رتب الملاحظات من الأخطر، ولكل ملاحظة أصغر تعديل يصلحها.'},
+ {ic:'✂️',n:'كثّف واختصر',t:()=>'كثّف الخانة لأقل عدد كلمات دون فقد أي معنى أو تفصيلة مهمة. '+W()},
+ {ic:'❓',n:'أسئلة تفتح الدماغ',t:()=>'اسأل الكاتب 7 أسئلة ذكية عن هذه الخانة تكشف له ما لم يفكر فيه، من غير ما تجاوب عنه.'}];
+const SPEC=[
+ {ic:'🎯',n:'أقوى صياغة',only:PLOT,t:()=>'أعد صياغة الخانة بأقوى شكل تسويقي ودرامي: جملة تشد المنتج والقارئ من أول قراءة. اكتب 3 صيغ مرقمة من الأقوى للأضعف، وضع الأقوى بين «=== بداية ===» و«=== نهاية ===».'},
+ {ic:'🧭',n:'اختبار الأصالة',only:PLOT,t:()=>'قارن الخانة بالأعمال المعروفة القريبة (اذكر أسماء حقيقية فقط وقل لو غير متأكد). ما المستهلك هنا، وما الزاوية التي لم يلمسها أحد؟'},
+ {ic:'📈',n:'صعّد الصراع',only:SEQ,t:()=>'صعّد الصراع في الخانة: رفع الرهان، ضغط الوقت، عقبة غير متوقعة، ثمن أعلى للاختيار. '+W()},
+ {ic:'🧠',n:'طبيب نفسي للشخصية',only:CHR,t:()=>'حلّل الشخصية من منظور علم النفس: الدافع الحقيقي، الجرح وأثره على سلوكها، آليات الدفاع، كيف تتكلم وتتصرف تحت الضغط، وهل القوس مقنع. اقترح تعديلًا للخانة. '+W()},
+ {ic:'🕰️',n:'ماضي الشخصية',only:CHR,t:()=>'اقترح 3 خلفيات ماضٍ مختلفة للشخصية تفسّر ما في الخانة، كل خلفية في 3 أسطر، ومعها مشهد واحد يكشفها دون شرح مباشر.'},
+ {ic:'🗺️',n:'منطق العالم وقواعده',only:WLD,t:()=>'افحص منطق العالم: القواعد، الجغرافيا، الاقتصاد، السلطة، وما الذي يحدث لو طبقنا القواعد للآخر. ثم أضف 5 تفاصيل حسية تخلّي المكان حي. '+W()}];
+const EXPERTS=[['🩺','طبيب'],['💊','صيدلي'],['🧠','طبيب نفسي'],['⚖️','محامٍ وخبير قانون'],['🚓','ضابط شرطة وخبير بحث جنائي'],['🔬','طبيب شرعي'],['📜','مؤرخ'],['🏗️','مهندس'],['🔭','عالم في التخصص المناسب'],['💻','خبير تقنية وأمن معلومات'],['💼','رجل أعمال وخبير اقتصاد'],['🗣️','خبير لهجات وعادات مصرية وعربية']];
+const expT=x=>'أنت '+x+' تعمل كمستشار درامي لكاتب. راجع الخانة من زاوية تخصصك: (1) الأخطاء أو الأشياء غير الواقعية مرتبة من الأخطر. (2) تفاصيل حقيقية وموثوقة تخلي الكلام مقنع لأي حد في المهنة (مصطلحات، إجراءات، أماكن، أوقات). (3) ما الذي يجب أن يتحقق منه الكاتب بنفسه ومن أين. (4) فكرة درامية واحدة تولد من التخصص نفسه. اكتب على مستوى الحكاية فقط، ولا تكتب خطوات تنفيذ تفصيلية لأي شيء خطر أو غير قانوني.';
+const ALT=[
+ {ic:'🔀',n:'5 حبكات بديلة',t:()=>'اقترح 5 حبكات بديلة مختلفة جذريًا تنطلق من نفس الخانة: كل حبكة لها عنوان، وملخص في 4 أسطر، والتويست الرئيسي، وليه هي أقوى أو أغرب. رشّح الأقوى في سطر.'},
+ {ic:'🌀',n:'تويستات غير متوقعة',t:()=>'اقترح 5 تويستات منطقية لم يتوقعها القارئ، كل تويست مزروع له دليل مبكر يمكن إضافته، ولا تخالف ما في الخانة.'},
+ {ic:'🎭',n:'نفس الحكاية بنوع آخر',t:()=>'أعد تخيّل الخانة في 4 أنواع مختلفة (رعب، كوميديا سوداء، إثارة، دراما اجتماعية): لكل نوع 3 أسطر وما الذي يكسبه العمل.'},
+ {ic:'🏁',n:'نهايات بديلة',t:()=>'اقترح 4 نهايات بديلة (سعيدة، مأساوية، مفتوحة، صادمة) تناسب ما في الخانة وباقي العمل، ولكل نهاية الأثر الذي تتركه في الجمهور.'}];
+function ctx(){let s='';try{s=workInfo()}catch(e){}const a=AI(),c=String(a.ctx||'').trim(),b=String(a.bible||'').trim();return s+(c?'\nملاحظات ثابتة من الكاتب: '+c:'')+(b?'\nملف الاستمرارية (مختصر):\n'+b.slice(0,2500):'')}
+function prompt(lab,val,task,extra){return CREW+'\n\n'+ctx()+'\n\nالخانة: «'+(lab||'نص')+'»\n"""\n'+(val||'(فاضية)')+'\n"""\n\nالمطلوب: '+task+(extra?'\nطلب إضافي من الكاتب: '+extra:'')+'\nاكتب بالعربي الواضح، والحوار أو الأمثلة باللهجة التي يكتب بها العمل.'}
+window.__fieldTeam=function(lab,o,k,ta){const old=document.getElementById('ftBox');if(old)old.remove();if(!document.getElementById('ftCss'))document.head.append($('style',{id:'ftCss'},'#ftBox .r{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#ftBox .r>*{flex:1 1 30%;box-sizing:border-box}#ftBox textarea{border:1px solid var(--bd);border-radius:10px;padding:8px;font:inherit;background:var(--bg);color:var(--fg);margin:6px 0}#ftBox .mu{font-size:12.5px;color:var(--mu)}'));
+ const ov=$('div',{id:'ftBox',style:'position:fixed;inset:0;z-index:999;background:#0008;display:flex;align-items:flex-end'});
+ const bx=$('div',{style:'background:var(--paper);color:var(--fg);border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:12px;box-sizing:border-box'});
+ ov.append(bx);ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.append(ov);
+ const ex=$('textarea',{rows:2,placeholder:'طلب إضافي (اختياري): مثلًا «خليها أغرب» أو «ركّز على الأم»',style:'width:100%;box-sizing:border-box'});
+ const out=$('div',{});
+ const chip=(a,task)=>$('button',{style:'margin:3px;padding:8px 10px',onclick(){const v=String(o[k]||'').trim();if(!v&&!/حبكات|تويست|أسئلة/.test(a.n)){note('اكتب في الخانة الأول');return}show(a.ic+' '+a.n,prompt(lab,v,task,ex.value.trim()))}},a.ic+' '+a.n);
+ function show(title,p){out.textContent='';const pt=$('textarea',{rows:5,placeholder:'الصق الرد هنا…',style:'width:100%;box-sizing:border-box'});
+  const put=mode=>{const r=pt.value.trim();if(!r){note('الصق الرد الأول');return}const v=between(r)||r;o[k]=mode==='add'&&String(o[k]||'').trim()?String(o[k]).trim()+'\n\n'+v:v;if(ta)ta.value=o[k];savePlan();note('✓ اتحط في الخانة');ov.remove()};
+  out.append($('b',{style:'display:block;margin-top:10px'},title),mu('١) افتح التطبيق (الطلب بيتنسخ لوحده) ٢) الصقه هناك ٣) انسخ الرد والصقه تحت.'),window.__aiRow(p),pt,
+   $('div',{className:'r'},$('button',{style:'background:var(--ac);color:#fff;border:0',onclick(){put('rep')}},'✓ استبدل الخانة'),$('button',{onclick(){put('add')}},'➕ ضيفه تحت الخانة')),
+   mu('لو الرد فيه «=== بداية ===» بيتحط الجزء اللي بينهم بس. الخانة القديمة بتتمسح عند الاستبدال، فانسخها لو محتاجها.'));
+  copyText(p).then(ok=>note(ok?'📋 الطلب اتنسخ':'اضغط «انسخ الطلب»'));out.scrollIntoView({behavior:'smooth'})}
+ const spec=SPEC.filter(a=>a.only.includes(k));
+ bx.append($('div',{className:'r',style:'justify-content:space-between'},$('b',{style:'font-size:16px'},'🤖 فريق خانة «'+(lab||'النص')+'»'),$('button',{style:'flex:0 0 auto;padding:6px 14px',onclick(){ov.remove()}},'✕')),
+  mu('اختار مين يشتغل على الخانة. الطلب بيتبعت مع فكرة العمل والملاحظات الثابتة وملف الاستمرارية.'),ex,
+  $('b',{style:'display:block;margin-top:8px'},'✍️ فريق الكتابة'),$('div',{},...GEN.concat(spec).map(a=>chip(a,a.t()))),
+  $('b',{style:'display:block;margin-top:8px'},'🔀 حبكات وبدائل'),$('div',{},...ALT.map(a=>chip(a,a.t()))),
+  $('b',{style:'display:block;margin-top:8px'},'🧑‍⚕️ الأخصائيون'),mu('مستشار من المهنة يراجع الواقعية ويديك تفاصيل حقيقية.'),$('div',{},...EXPERTS.map(([i,n])=>chip({ic:i,n},expT(n)))),out)};
+})();
 try{buildRail();if(document.body.classList.contains('home'))renderHome();setMode(MODE)}catch(e){}
 })();
 </script>
