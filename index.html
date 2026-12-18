@@ -2319,6 +2319,36 @@ window.__fieldTeam=function(lab,o,k,ta){const old=document.getElementById('ftBox
   $('b',{style:'display:block;margin-top:8px'},'🔀 حبكات وبدائل'),$('div',{},...ALT.map(a=>chip(a,a.t()))),
   $('b',{style:'display:block;margin-top:8px'},'🧑‍⚕️ الأخصائيون'),mu('مستشار من المهنة يراجع الواقعية ويديك تفاصيل حقيقية.'),$('div',{},...EXPERTS.map(([i,n])=>chip({ic:i,n},expT(n)))),out)};
 })();
+/* ---------- 🤖 فريق التحليل: الإيقاع والإحصائيات والأصوات والحضور والأسماء والمشاهد والعلاقات ---------- */
+(function(){
+const T={
+ pace:['الإيقاع',[['🎢','حلّل الإيقاع','من أرقام الإيقاع: أين يبطؤ العمل وأين يتكدس، المشاهد الطويلة بلا حدث، توزيع الذروات، ومقارنة بإيقاع النوع. ثم قايمة مرتبة: مشهد يُقص، مشهد يُدمج، مشهد يتقسم، مشهد يتنقل، مع السبب.'],['⏱️','اضبط المدة','العمل محتاج يوصل لطول مناسب لنوعه. حدد ما يُحذف أو يُختصر أولًا وما يُضاف، بالأرقام، من غير ما يضيع خط الحكاية.']]],
+ dash:['اللوحة والإحصائيات',[['📊','اقرأ الأرقام','اشرح للكاتب ما تكشفه الإحصائيات دي عن عمله بلغة بسيطة: نقاط القوة، 5 مشاكل مرتبة من الأخطر، ولكل مشكلة أصغر تعديل.'],['🗓️','خطة تحسين','اعمل خطة تحسين من 7 خطوات مرتبة حسب الأثر، كل خطوة تتعمل في جلسة كتابة واحدة.']]],
+ voice:['أصوات الشخصيات',[['🗣️','ميّز الأصوات','افحص تمايز أصوات الشخصيات: مين بيتكلم زي مين، الكلمات واللوازم المكررة، ولكل شخصية بصمة كلام مقترحة (مفردات، طول جمل، لهجة، لازمة) مع سطرين مثال.']]],
+ story:['حضور الشخصيات',[['👥','حلّل الحضور','من خريطة الحضور: مين بيختفي فترة طويلة، مين مسيطر أكتر من دوره، شخصيات ممكن تندمج، وأماكن لازم شخصية ترجع فيها، مع السبب.']]],
+ names:['الأسماء',[['🏷️','راجع الأسماء','راجع أسماء الشخصيات والأماكن: التشابه في الصوت أو أول حرف، مناسبتها للعصر والطبقة والمكان، وسهولة نطقها. اقترح بدائل للأضعف مع السبب.']]],
+ scn:['المشاهد',[['🧱','راجع ترتيب المشاهد','راجع قايمة المشاهد: مشهد بلا وظيفة درامية، مشهدين بيعملوا نفس الوظيفة، ترتيب يضعف التشويق، ومشاهد ناقصة. اقترح ترتيبًا أفضل بالأرقام.']]],
+ rel:['العلاقات',[['🔗','عمّق العلاقات','حلّل شبكة العلاقات: علاقات مسطحة، صراعات ناقصة بين شخصيات لازم تتصادم، أسرار ممكن تربط اتنين. اقترح 5 تغييرات تولّد دراما.']]],
+ goal:['الإنجاز',[['🎯','خطة كتابة واقعية','من أرقام الإنجاز اعمل خطة كتابة يومية واقعية للأسبوعين الجايين، وحدد ماذا يُكتب كل يوم بالترتيب، مع خطة لو اتأخرت.']]]};
+const GEN=[['🩺','اكتشف العيوب','من البيانات دي: اكتشف أخطر 5 عيوب في العمل، ولكل عيب أصغر تعديل.'],['❓','أسئلة تفتح الدماغ','اسأل الكاتب 7 أسئلة تكشف له ما لم يلاحظه في البيانات دي، من غير إجابات.']];
+function sheet(title,data,tasks){const old=document.getElementById('ftBox');if(old)old.remove();
+ if(!document.getElementById('ftCss'))document.head.append($('style',{id:'ftCss'},'#ftBox .r{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#ftBox .r>*{flex:1 1 30%;box-sizing:border-box}#ftBox textarea{border:1px solid var(--bd);border-radius:10px;padding:8px;font:inherit;background:var(--bg);color:var(--fg);margin:6px 0}#ftBox .mu{font-size:12.5px;color:var(--mu)}'));
+ const ov=$('div',{id:'ftBox',style:'position:fixed;inset:0;z-index:999;background:#0008;display:flex;align-items:flex-end'}),bx=$('div',{style:'background:var(--paper);color:var(--fg);border-radius:16px 16px 0 0;width:100%;max-height:88vh;overflow:auto;padding:12px;box-sizing:border-box'});
+ ov.append(bx);ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.append(ov);
+ const ex=$('textarea',{rows:2,placeholder:'طلب إضافي (اختياري): مثلًا «ركّز على الفصل التالت»',style:'width:100%;box-sizing:border-box'}),out=$('div',{});
+ const go=(n,task)=>{let ctx='';try{ctx=workInfo()}catch(e){}const a=AI(),c=String(a.ctx||'').trim();
+  const p=CREW+'\n\n'+ctx+(c?'\nملاحظات ثابتة من الكاتب: '+c:'')+'\n\nبيانات أداة «'+title+'» في التطبيق:\n"""\n'+data().slice(0,6000)+'\n"""\n\nالمطلوب: '+task+(ex.value.trim()?'\nطلب إضافي من الكاتب: '+ex.value.trim():'')+'\nاكتب بالعربي الواضح ومن غير مقدمات.';
+  out.textContent='';const pt=$('textarea',{rows:5,placeholder:'الصق الرد هنا…',style:'width:100%;box-sizing:border-box'});
+  out.append($('b',{style:'display:block;margin-top:10px'},n),mu('١) افتح التطبيق (الطلب بيتنسخ لوحده) ٢) الصقه هناك ٣) انسخ الرد والصقه هنا واحفظه.'),window.__aiRow(p),pt,
+   $('button',{style:'background:var(--ac);color:#fff;border:0;width:100%',onclick(){const v=pt.value.trim();if(!v){note('الصق الرد الأول');return}const H=AI().h;H.unshift({t:Date.now(),n:title+' — '+n,o:v.slice(0,6000)});H.length=Math.min(H.length,10);savePlan();note('✓ اتحفظ في «آخر النتائج» بأداة فريق الكتابة');ov.remove()}},'💾 احفظ الرد في سجل فريق الكتابة'));
+  copyText(p).then(ok=>note(ok?'📋 الطلب اتنسخ':'اضغط «انسخ الطلب»'));out.scrollIntoView({behavior:'smooth'})};
+ bx.append($('div',{className:'r',style:'justify-content:space-between'},$('b',{style:'font-size:16px'},'🤖 فريق «'+title+'»'),$('button',{style:'flex:0 0 auto;padding:6px 14px',onclick(){ov.remove()}},'✕')),
+  mu('الطلب بيتبعت ومعاه الأرقام اللي ظاهرة في الأداة دلوقتي وفكرة العمل.'),ex,$('div',{},...tasks.concat(GEN).map(([i,n,t])=>$('button',{style:'margin:3px;padding:8px 10px',onclick(){go(n,t)}},i+' '+n))),out)}
+function wrap(){for(const k in T){const t=TOOLS[k];if(!t||t[2].__ft)continue;const orig=t[2],[title,tasks]=T[k];
+ const f=function(b,...a){const r=orig.call(this,b,...a);try{const btn=$('button',{style:'width:100%;margin:0 0 8px;background:var(--ac);color:#fff;border:0;padding:10px;border-radius:12px;font-weight:700',onclick(){sheet(title,()=>{const c=b.cloneNode(true);c.querySelectorAll('button,select,input').forEach(x=>x.remove());return c.innerText.replace(/\n{3,}/g,'\n\n').trim()||'(لا توجد بيانات بعد)'},tasks)}},'🤖 حلّل «'+title+'» بالفريق');b.prepend(btn)}catch(e){}return r};
+ f.__ft=1;t[2]=f}}
+wrap();setTimeout(wrap,0);window.addEventListener('load',wrap);
+})();
 try{buildRail();if(document.body.classList.contains('home'))renderHome();setMode(MODE)}catch(e){}
 })();
 </script>
