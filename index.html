@@ -53,6 +53,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #menu[hidden],#smenu[hidden]{display:none}#menu button,#smenu button{display:block;width:100%;text-align:start;padding:11px 12px;border:0;border-radius:9px;background:none;font-size:15px;cursor:pointer}#menu button:hover,#smenu button:hover{background:var(--bg)}#menu button[hidden]{display:none}#smenu small{display:block;padding:6px 12px 4px;color:var(--mu);font-size:12px}
 body.focus #hdr,body.focus #rail,body.focus #pgl{display:none}body.focus #doc textarea:not(:focus){opacity:.3;transition:opacity .2s}#fexit{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);inset-inline-end:10px;z-index:30;opacity:.6;font-size:13px;padding:5px 10px;border-radius:14px}body.focus #fexit{display:block}
 #bar{display:flex;gap:6px;overflow-x:auto;align-items:center;padding-top:4px;scrollbar-width:none}#bar::-webkit-scrollbar{display:none}
+#bar>button:not([data-t]):not(.ib){flex:none;width:38px;height:36px;padding:0;border:1px solid var(--bd);border-radius:12px;background:var(--paper);font-size:17px;cursor:pointer}
+#bar>button[hidden]{display:none!important}
 #ur{display:flex;flex:none;padding-inline-end:6px;border-inline-end:1px solid var(--bd)}
 #types{display:flex;gap:6px}#types button{flex:none;height:34px;padding:0 14px;border:1px solid var(--bd);border-radius:17px;background:var(--paper);font-size:14px;font-weight:600;cursor:pointer}
 #types button.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -244,10 +246,13 @@ const FIRST=()=>MODE==='nv'?'chapter':'scene',BODYT=()=>MODE==='nv'?'para':'acti
 let KEY='hasp:doc';
 const root=document.getElementById('doc'),bar=document.getElementById('bar'),typesEl=document.getElementById('types'),menu=document.getElementById('menu');
 let smart=true,timer;
+function saveFail(bad){if(window.__rescue)window.__rescue(bad)}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));return Array.isArray(d)&&d.length?d:null}catch(e){return null}}
 function save(){tvMark();clearTimeout(timer);timer=setTimeout(()=>{flush();paginate()},300);clearTimeout(H.ct);if(H.fn)commit(false);else H.ct=setTimeout(()=>commit(false),400)}
-function flush(){if(!root.children.length)return;const s=JSON.stringify([...root.children].map(e=>({t:e.p.t,x:e.p.x,id:e.p.id})));if(lget(KEY)!==s){lsSet(KEY,s);setT(pid);schedulePush()}}
+function flush(){if(!root.children.length)return;const s=JSON.stringify([...root.children].map(e=>({t:e.p.t,x:e.p.x,id:e.p.id})));if(lget(KEY)!==s){if(!lsSet(KEY,s)){saveFail(true);return}setT(pid);schedulePush()}saveFail(false)}
 function fit(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}
+/* قياس كل السطور دفعة واحدة بدل سطر سطر: أسرع بكثير في الروايات */
+function fitAll(L){L=[...L];for(const e of L)e.style.height='auto';const H=L.map(e=>e.scrollHeight);L.forEach((e,i)=>{e.style.height=H[i]+'px'})}
 function mk(p){p.id=p.id||Math.random().toString(36).slice(2,9);const ta=document.createElement('textarea');ta.rows=1;ta.p=p;ta.className=p.t;ta.value=p.x;
  ta.placeholder=p.t==='sep'?'* * *':ALLT[p.t];ta.setAttribute('dir','rtl');ta.setAttribute('autocomplete','off');ta.setAttribute('enterkeyhint','enter');ta.spellcheck=spell;
  ta.addEventListener('input',onInput);ta.addEventListener('keydown',onKey);ta.addEventListener('focus',()=>{if(smart&&heal(ta)){ta.p.x=ta.value;save()}sync()});
@@ -262,8 +267,9 @@ function onInput(e){const ta=e.target;
  else if(smart&&ta.p.t==='action'&&colon(ta)){}
  else{if(ta.p.t==='dialogue'&&/^\s/.test(ta.value)&&!e.isComposing&&!/omposition/.test(e.inputType||'')){const k=ta.value.length-ta.value.trimStart().length,c=Math.max(ta.selectionStart-k,0);ta.value=ta.value.trimStart();ta.setSelectionRange(c,c)}
   ta.p.x=ta.value;fit(ta);save();updateAC(ta)}}
+const NOTNAME=/^(ال)?(وقت|مكان|ساعة|زمان|تاريخ|عنوان|ملاحظة|ملحوظة|مشهد|موسيقى|صوت|مؤثرات)$/;
 function colon(ta){const m=ta.value.match(/^\s*([^:：\d.،؟?!"«»()]{1,24}?)\s*[:：]\s*([\s\S]*)$/);if(!m)return false;
- const n=norm(m[1]);if(!n||n.split(' ').length>3||(!chars.has(n)&&isVerb(n)))return false;
+ const n=norm(m[1]);if(!n||(NOTNAME.test(n)&&!chars.has(n))||n.split(' ').length>3||(!chars.has(n)&&isVerb(n)))return false;
  if(m[2]===''&&ta.selectionStart!==ta.value.length)return false;
  beginStruct();chars.add(n);wr('hasp:chars',chars);ta.value=n;ta.p.x=n;ta.p.t='character';ta.className='character';ta.placeholder=LBL.character;fit(ta);
  const d=mk({t:'dialogue',x:m[2]});ta.after(d);fit(d);d.focus();const c=d.value.length;d.setSelectionRange(c,c);
@@ -341,14 +347,14 @@ function setIdx(a){lsSet('hasp:idx',JSON.stringify(a));schedulePush()}
 let pid='p1';
 function openProj(id,nf){if(root.children.length&&!nf){flush();writePlan()}const a=idx();if(!a.some(x=>x.id===id))id=a[0].id;pid=id;KEY=keyOf(id);try{localStorage.setItem('hasp:cur',id)}catch(e){}
  setMode(kindOf(id));menu.hidden=true;pj.style.display='none';
- root.textContent='';for(const p of load()||[{t:FIRST(),x:''}])root.append(mk(p));if(smart&&healAll())flush();[...root.children].forEach(fit);
+ root.textContent='';for(const p of load()||[{t:FIRST(),x:''}])root.append(mk(p));if(smart&&healAll())flush();fitAll(root.children);
  ttl.textContent=a.find(x=>x.id===id).name;chip.style.display='none';fx.style.display='none';loadPlan();closePanel();paginate();
  H.u=[];H.r=[];H.last=ser();H.lf=null;H.lt=0;H.fn=false;H.av=Date.now();H.dv=false;updUR();acEl.style.display='none'}
 function row(){const r=document.createElement('div');r.className='r';return r}
 function pb(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=function(){fn.call(this)};return b}
 const KN={sp:{one:'سيناريو',many:'السيناريوهات',def:'سيناريو بدون عنوان'},nv:{one:'رواية',many:'الروايات',def:'رواية بدون عنوان'}};
 function newWork(k,name,form){const a=idx(),id='n'+Date.now().toString(36);a.push({id,name:(name||'').trim()||KN[k].def,k});setIdx(a);openProj(id);if(form==='tv'&&k==='sp'){plan.form='tv';writePlan();refreshForm()}return id}
-function delWork(id){const a=idx();try{localStorage.removeItem(keyOf(id));localStorage.removeItem(keyOf(id)+':plan')}catch(e){}addDel(id);let b=a.filter(y=>y.id!==id);
+function delWork(id){const a=idx();try{localStorage.removeItem(keyOf(id));localStorage.removeItem(keyOf(id)+':plan')}catch(e){}for(const m of vList(id))lrm('hasp:vd:'+id+':'+m.id);lrm('hasp:vl:'+id);lrm('hasp:t:'+id);addDel(id);let b=a.filter(y=>y.id!==id);
  if(!b.length)b=[{id:'n'+Date.now().toString(36),name:KN[kindOf(id)].def,k:kindOf(id)}];setIdx(b);return b}
 function renderPj(msg){pj.textContent='';const a=idx(),r0=row(),inp=document.createElement('input');inp.type='text';inp.placeholder='الاسم';inp.value=(a.find(x=>x.id===pid)||{}).name||'';
  r0.append(inp,pb('حفظ الاسم',()=>{const n=inp.value.trim();if(!n)return;a.find(x=>x.id===pid).name=n;setT(pid);setIdx(a);ttl.textContent=n;renderPj('تم تغيير الاسم')}),
@@ -364,9 +370,13 @@ async function saveFile(name,blob){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
 async function backup(){flush();writePlan();const ps=idx().map(x=>{let d=null,pl=null;try{d=JSON.parse(localStorage.getItem(keyOf(x.id)))}catch(e){}try{pl=JSON.parse(localStorage.getItem(keyOf(x.id)+':plan'))}catch(e){}return{id:x.id,name:x.name,k:x.k==='nv'?'nv':'sp',doc:d||[],plan:pl}});
  await saveFile('hakkaa-backup-'+new Date().toISOString().slice(0,10)+'.json',new Blob([JSON.stringify({app:'hasp',v:1,projects:ps,chars:[...chars],ideas:window.__ideas?__ideas.all():[]})],{type:'application/json'}));renderPj('تم إنشاء النسخة')}
-function restore(t){try{const o=JSON.parse(t);if(o.app!=='hasp'||!Array.isArray(o.projects))throw 0;flush();const a=idx();let n=0;
- for(const p of o.projects){if(!Array.isArray(p.doc))continue;const id='r'+Date.now().toString(36)+n;const pk=p.k==='nv'?'nv':'sp';a.push({id,name:String(p.name||KN[pk].one)+' (مستعاد)',k:pk});localStorage.setItem(keyOf(id),JSON.stringify(p.doc.map(q=>({t:ALLT[q.t]?q.t:(pk==='nv'?'para':'action'),x:String(q.x||''),id:q.id?String(q.id):undefined}))));if(p.plan&&typeof p.plan==='object')localStorage.setItem(keyOf(id)+':plan',JSON.stringify(p.plan));setT(id);n++}
- if(window.__ideas)__ideas.merge(o.ideas);for(const c of o.chars||[])chars.add(String(c));wr('hasp:chars',chars);setIdx(a);note('استُعيد '+n+' عمل');renderPj('استُعيد '+n+' عمل');if(document.body.classList.contains('home'))renderHome()}catch(e){note('هذا الملف ليس نسخة احتياطية من حكّاء');renderPj('ملف غير صالح')}}
+function restore(t){let o;try{o=JSON.parse(t);if(o.app!=='hasp'||!Array.isArray(o.projects))throw 0}catch(e){note('هذا الملف ليس نسخة احتياطية من حكّاء');renderPj('ملف غير صالح');return}
+ flush();const a=idx();let n=0,full=0;
+ for(const p of o.projects){if(!p||!Array.isArray(p.doc))continue;const id='r'+Date.now().toString(36)+(n+full),pk=p.k==='nv'?'nv':'sp';
+  const ok=lsSet(keyOf(id),JSON.stringify(p.doc.filter(Boolean).map(q=>({t:ALLT[q.t]?q.t:(pk==='nv'?'para':'action'),x:String(q.x||''),id:q.id?String(q.id):undefined}))))&&(!(p.plan&&typeof p.plan==='object')||lsSet(keyOf(id)+':plan',JSON.stringify(p.plan)))&&setT(id)!==false&&lsSet('hasp:idx',JSON.stringify([...a,{id,name:String(p.name||KN[pk].one)+' (مستعاد)',k:pk}]));
+  if(!ok){lrm(keyOf(id));lrm(keyOf(id)+':plan');lrm('hasp:t:'+id);full++;continue}a.push({id,name:String(p.name||KN[pk].one)+' (مستعاد)',k:pk});n++}
+ if(window.__ideas)__ideas.merge(o.ideas);for(const c of o.chars||[])chars.add(String(c));wr('hasp:chars',chars);if(n)setIdx(a);
+ const m=full?'مساحة التخزين ممتلئة: استُعيد '+n+' ولم يُستعد '+full+'. احذف أعمالًا قديمة ثم أعد المحاولة، وملف النسخة سليم':'استُعيد '+n+' عمل';note(m);renderPj(m);if(document.body.classList.contains('home'))renderHome()}
 function togglePj(){const o=pj.style.display==='block';pj.style.display=o?'none':'block';if(!o)renderPj()}
 btn('إدارة الأعمال والنسخ الاحتياطي',togglePj);
 btn('تصدير Word',()=>exportDocx());
@@ -459,7 +469,7 @@ let plan={},curTool=null,planT;
 const SEQ0=['الإعداد وتقديم العالم','الحدث المحفّز والتردد','عبور العتبة إلى العالم الجديد','المرح والألعاب','نقطة المنتصف والتصاعد','ضغط الخصوم وانهيار الخطة','ليلة الروح المظلمة والقرار','الذروة والخاتمة'];
 const BEATS=[['الصورة الافتتاحية','1','Opening Image'],['إعلان التيمة','5','Theme Stated'],['الإعداد','1-10','Set-Up'],['المحفّز','12','Catalyst'],['النقاش والتردد','12-25','Debate'],['الدخول إلى الفصل الثاني','25','Break into Two'],['القصة الفرعية B','30','B Story'],['المرح والألعاب','30-55','Fun and Games'],['نقطة المنتصف','55','Midpoint'],['الأشرار يقتربون','55-75','Bad Guys Close In'],['كل شيء ضاع','75','All Is Lost'],['ليلة الروح المظلمة','75-85','Dark Night of the Soul'],['الدخول إلى الفصل الثالث','85','Break into Three'],['النهاية','85-110','Finale'],['الصورة الختامية','110','Final Image']];
 function loadPlan(){try{plan=JSON.parse(localStorage.getItem(KEY+':plan'))||{}}catch(e){plan={}}plan.chars=plan.chars||{};plan.beats=plan.beats||{};plan.sc=plan.sc||{};plan.idea=plan.idea||{};plan.sos=plan.sos||{};plan.seq=plan.seq||SEQ0.map(n=>({name:n,sum:'',a:'',b:''}));try{refreshForm()}catch(e){}}
-function writePlan(){clearTimeout(planT);const s=JSON.stringify(plan),o=lget(KEY+':plan');if(o===s||(o===null&&!planHas(plan)))return;lsSet(KEY+':plan',s);setT(pid);schedulePush()}
+function writePlan(){clearTimeout(planT);const s=JSON.stringify(plan),o=lget(KEY+':plan');if(o===s||(o===null&&!planHas(plan)))return;if(!lsSet(KEY+':plan',s)){saveFail(true);return}setT(pid);schedulePush()}
 function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||!!(p.wiki&&(p.wiki.world||Object.keys(p.wiki.e||{}).length))||(p.worlds||[]).length>0||(p.rels||[]).length>0||!!(p.split&&p.split.note)||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
 function savePlan(){clearTimeout(planT);planT=setTimeout(writePlan,300)}
 function fld(lab,o,k,rows,ph){const ta=h('textarea',{rows:rows||2,placeholder:ph||'',value:o[k]||'',oninput(e){o[k]=e.target.value;savePlan()}});const tb=['by','base','draft','contact','sim'].includes(k)?'':h('button',{type:'button',title:'فريق الخانة',style:'float:left;margin:0;padding:2px 8px;font-size:12px;line-height:1.4',onclick(e){e.preventDefault();e.stopPropagation();if(window.__fieldTeam)window.__fieldTeam(lab,o,k,ta)}},'🤖 فريق');return h('label',{className:'f'},h('b',{},lab,tb),ta)}
@@ -488,11 +498,11 @@ function blockOf(el){const hd=el.p.t,stop=x=>MODE==='nv'?(x==='chapter'||x==='pa
 function moveScene(id,d){const el=[...root.children].find(e=>e.p.id===id);if(!el)return;const blk=blockOf(el);
  if(d<0){let p=el.previousElementSibling;while(p&&!(MODE==='nv'?p.p.t==='chapter':p.p.t==='scene')){if(MODE==='nv'&&p.p.t==='part')return;p=p.previousElementSibling}if(!p)return;p.before(...blk)}
  else{const nx=blk[blk.length-1].nextElementSibling;if(!nx||(MODE==='nv'&&nx.p.t==='part'))return;const nb=blockOf(nx);nb[nb.length-1].after(...blk)}
- [...root.children].forEach(fit);flush();commit(true);paginate();renderTool()}
+ fitAll(root.children);flush();commit(true);paginate();renderTool()}
 function moveSceneTo(id,tid,after){const el=[...root.children].find(e=>e.p.id===id),te=[...root.children].find(e=>e.p.id===tid);if(!el||!te||el===te)return;const blk=blockOf(el),tb=blockOf(te);
  if(MODE==='nv'&&(blk[0].p.t!=='chapter'||tb[0].p.t!=='chapter'))return;
  if(after)tb[tb.length-1].after(...blk);else te.before(...blk);
- [...root.children].forEach(fit);flush();commit(true);paginate();renderTool()}
+ fitAll(root.children);flush();commit(true);paginate();renderTool()}
 function rScn(b){const S=scenesOf(model());if(!S.length)b.append(h('p',{className:'mu'},'لا توجد '+WD().us+' بعد. اجعل أحد العناوين من نوع «'+WD().u+'».'));
  let lp='';S.forEach((s,i)=>{if(s.part&&s.part!==lp){lp=s.part;b.append(h('div',{className:'grp'},s.part))}const o=plan.sc[s.id]=plan.sc[s.id]||{},emo=h('select',{onchange(e){o.e=e.target.value;savePlan()}},...[['','الشحنة العاطفية'],['-3','−٣ سلبية جدًا'],['-2','−٢'],['-1','−١'],['0','٠ محايد'],['1','+١'],['2','+٢'],['3','+٣ إيجابية جدًا']].map(([v,l])=>h('option',{value:v,selected:(o.e||'')===v},l)));
   b.append(h('div',{className:'card'},h('div',{className:'r'},h('b',{className:'lk',style:'flex:1',onclick(){jump(s.e)}},(s.lab||s.n)+'. '+(s.x||'(بدون عنوان)')),h('button',{title:'تقديم',onclick(){moveScene(s.id,-1)}},'▲'),h('button',{title:'تأخير',onclick(){moveScene(s.id,1)}},'▼')),h('div',{className:'mu'},'ص '+s.pg+'، ≈ '+(s.h/PL).toFixed(1)+' صفحة'),fld('الهدف',o,'g',1),fld('الصراع',o,'c',1),fld('التحول / النتيجة',o,'r',1),emo,shBtn(()=>s.x||WD().u,()=>sceneShare(s.id))))})}
@@ -561,7 +571,7 @@ const svgI=(k)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','
 const TOOLS={chars:['chars','الشخصيات',rChars],idea:['idea','الفكرة',rIdea],beats:['beats','المحطات',rBeats],seq:['seq','التتابع',rSeq],scn:['scn','المشاهد',rScn],pace:['pace','الإيقاع',rPace],names:['names','الأسماء',rNames],sos:['sos','Story OS',rSos]};
 const RAIL={sp:['idea','chars','beats','seq','treat','scn','story','dash','voice','find','names','sos','vers','drive'],nv:['idea','chars','beats','treat','scn','goal','story','dash','find','names','sos','vers','drive']};
 const rail=document.getElementById('rail'),panel=document.getElementById('panel'),pbody=document.getElementById('pbody');
-const tLabel=k=>k==='scn'&&MODE==='nv'?'الفهرس':k==='idea'&&MODE==='nv'?'الفكرة':TOOLS[k][1];
+let tLabel=k=>k==='scn'&&MODE==='nv'?'الفهرس':k==='idea'&&MODE==='nv'?'الفكرة':TOOLS[k][1];
 function hl(){rail.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===curTool))}
 function closePanel(){panel.hidden=true;curTool=null;hl()}
 function renderTool(){if(!curTool)return;document.getElementById('ptit').textContent=tLabel(curTool);pbody.textContent='';TOOLS[curTool][2](pbody)}
@@ -721,7 +731,7 @@ function lsSet(k,v){for(let i=0;i<12;i++){try{localStorage.setItem(k,v);return t
 function pruneOne(keep){let best=null,bt=Infinity;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('hasp:vd:')&&k!==keep){const t=parseInt(k.split(':').pop().slice(0,-3),36);if(t<bt){bt=t;best=k}}}}catch(e){return false}
  if(!best)return false;lrm(best);const[, ,p,id]=best.split(':'),L=vList(p),e=L.find(x=>x.id===id);if(e){if(DB.db)e.loc=false;else L.splice(L.indexOf(e),1);try{localStorage.setItem('hasp:vl:'+p,JSON.stringify(L))}catch(x){}}return true}
 const localT=id=>+lget('hasp:t:'+id)||0;
-function setT(id,v){lsSet('hasp:t:'+id,String(v||Date.now()))}
+function setT(id,v){return lsSet('hasp:t:'+id,String(v||Date.now()))}
 function projData(id){const k=keyOf(id);let d=null,p=null;try{d=JSON.parse(lget(k))}catch(e){}try{p=JSON.parse(lget(k+':plan'))}catch(e){}return{doc:Array.isArray(d)?d:[],plan:p}}
 function hasContent(d){return d.doc.some(q=>q&&q.x&&String(q.x).trim())||planHas(d.plan)}
 function curData(){flush();writePlan();return{doc:[...root.children].map(e=>({t:e.p.t,x:e.p.x,id:e.p.id})),plan:JSON.parse(JSON.stringify(plan))}}
@@ -781,18 +791,20 @@ async function pushNow(){if(!DB.db)return;clearTimeout(DB.timer);flush();writePl
  const ri=(R.idx||[]).filter(c=>c&&!del.has(c.id)&&!a.some(x=>x.id===c.id));
  await retry(()=>dref('meta').set({idx:[...a.filter(x=>rt[x.id]).map(x=>({id:x.id,name:x.name,k:x.k==='nv'?'nv':'sp'})),...ri],chars:[...new Set([...(R.chars||[]),...chars])],del:[...del].slice(-200),t:rt}));
  DB.CT=rt;setSt('ok')}catch(e){st0(e)}})}
-async function pull(){if(!DB.db)return;return enq(async()=>{try{
+async function pull(){if(!DB.db)return;return enq(async()=>{try{flush();writePlan();
  const m=await retry(()=>dref('meta').get());if(!m.exists)return;const R=m.data(),rt=R.t||{},del=new Set([...dels(),...(R.del||[])]);lsSet('hasp:del',JSON.stringify([...del]));
- let a=idx();for(const x of a)if(del.has(x.id)){lrm(keyOf(x.id));lrm(keyOf(x.id)+':plan');lrm('hasp:t:'+x.id)}a=a.filter(x=>!del.has(x.id));
+ let a=idx();const nm0=Object.fromEntries(a.map(x=>[x.id,x.name]));for(const x of a)if(del.has(x.id)){lrm(keyOf(x.id));lrm(keyOf(x.id)+':plan');lrm('hasp:t:'+x.id)}a=a.filter(x=>!del.has(x.id));
  for(const c of R.idx||[])if(c&&c.id&&!del.has(c.id)&&!a.some(x=>x.id===c.id))a.push({id:String(c.id),name:String(c.name||'عمل'),k:c.k==='nv'?'nv':'sp'});
  const n0=chars.size;for(const c of R.chars||[])chars.add(String(c));if(chars.size!==n0)lsSet('hasp:chars',JSON.stringify([...chars]));
  let reload=false;
- for(const x of a){const ct=rt[x.id]||0,lt=localT(x.id);if(ct<=lt)continue;const o=await getBlob('p.'+x.id);if(!o||!Array.isArray(o.doc))continue;
+ for(const x of a){const ct=rt[x.id]||0;let lt=localT(x.id);if(ct<=lt)continue;const o=await getBlob('p.'+x.id);if(!o||!Array.isArray(o.doc))continue;if(x.id===pid){flush();writePlan()}lt=localT(x.id);
   const ld=projData(x.id);
   if(lt>(DB.basT[x.id]||0)){await saveVersionData(x.id,'نسخة من جهاز آخر',true,o);setT(x.id,Math.max(Date.now(),ct+1));continue}
   if(hasContent(ld)&&JSON.stringify(ld.doc)!==JSON.stringify(o.doc))await saveVersionData(x.id,'قبل المزامنة',true,ld);
+  if(!lsSet(keyOf(x.id),JSON.stringify(o.doc))||o.plan&&!lsSet(keyOf(x.id)+':plan',JSON.stringify(o.plan))){if(ld.doc.length)lsSet(keyOf(x.id),JSON.stringify(ld.doc));note('مساحة التخزين ممتلئة، ولم تنزل نسخة «'+x.name+'» من Drive');continue}
   const c=(R.idx||[]).find(c=>c&&c.id===x.id);if(c&&c.name)x.name=String(c.name);if(c&&c.k)x.k=c.k==='nv'?'nv':'sp';
-  lsSet(keyOf(x.id),JSON.stringify(o.doc));if(o.plan)lsSet(keyOf(x.id)+':plan',JSON.stringify(o.plan));setT(x.id,ct);DB.basT[x.id]=ct;if(x.id===pid)reload=true}
+  setT(x.id,ct);DB.basT[x.id]=ct;if(x.id===pid)reload=true}
+ {const dn=new Set(dels());a=a.filter(x=>!dn.has(x.id));for(const c of JSON.parse(lget('hasp:idx')||'[]')){const x=a.find(y=>y.id===c.id);if(!x){if(!dn.has(c.id)&&!(c.id in nm0))a.push(c)}else if(nm0[c.id]!==undefined&&c.name!==nm0[c.id])x.name=c.name}}
  if(!a.length)a=[{id:'p1',name:'سيناريو بدون عنوان',k:'sp'}];lsSet('hasp:idx',JSON.stringify(a));Object.assign(DB.CT,rt);
  if(reload||!a.some(x=>x.id===pid))openProj(a.some(x=>x.id===pid)?pid:a[0].id,true);else ttl.textContent=a.find(x=>x.id===pid).name;
  if(pj.style.display==='block')renderPj();if(document.body.classList.contains('home'))renderHome();setSt('ok')}catch(e){st0(e)}})}
@@ -837,7 +849,7 @@ async function delV(p,id){lsSet('hasp:vl:'+p,JSON.stringify(vList(p).filter(x=>x
  if(DB.db){try{const C=(await getVL(p)).filter(x=>x.id!==id);await dref('vl.'+p).set({list:C});await delBlob('v.'+p+'.'+id)}catch(e){}}}
 async function restoreV(m){let d=null;try{d=await enq(()=>getVersion(pid,m))}catch(e){}if(!d||!Array.isArray(d.doc)){note('تعذر فتح هذه المسودة');return}
  beginStruct();const cd=curData();await enq(()=>saveVersionData(pid,'قبل الاستعادة',true,cd));
- root.textContent='';for(const q of d.doc)root.append(mk({t:LBL[q.t]?q.t:BODYT(),x:String(q.x||''),id:q.id}));if(!root.children.length)root.append(mk({t:FIRST(),x:''}));[...root.children].forEach(fit);
+ root.textContent='';for(const q of d.doc)root.append(mk({t:LBL[q.t]?q.t:BODYT(),x:String(q.x||''),id:q.id}));if(!root.children.length)root.append(mk({t:FIRST(),x:''}));fitAll(root.children);
  if(d.plan){lsSet(KEY+':plan',JSON.stringify(d.plan));loadPlan();setT(pid);schedulePush()}flush();commit(false);closePanel();paginate();note('استُعيدت «'+m.label+'». للرجوع اضغط ↶ تراجع')}
 async function copyV(m){let d=null;try{d=await enq(()=>getVersion(pid,m))}catch(e){}if(!d||!Array.isArray(d.doc)){note('تعذر فتح هذه المسودة');return}
  const a=idx(),id='n'+Date.now().toString(36);a.push({id,name:(ttl.textContent+' — '+m.label).slice(0,60),k:MODE});lsSet(keyOf(id),JSON.stringify(d.doc));if(d.plan)lsSet(keyOf(id)+':plan',JSON.stringify(d.plan));setT(id);setIdx(a);openProj(id)}
@@ -862,7 +874,7 @@ function commit(force){clearTimeout(H.ct);const s=ser();if(s===H.last)return;
  H.r=[];H.fn=false;H.last=s;H.lf=caret();H.lt=st?0:Date.now();H.dv=true;updUR();
  if(Date.now()-H.av>600000){H.av=Date.now();H.dv=false;const d=curData(),p0=pid;enq(()=>saveVersionData(p0,'تلقائي',true,d))}}
 function beginStruct(){commit(false);H.fn=true}
-function applyS(st){const a=JSON.parse(st.s);root.textContent='';for(const[t,x,id]of a)root.append(mk({t,x,id}));if(!root.children.length)root.append(mk({t:FIRST(),x:''}));[...root.children].forEach(fit);
+function applyS(st){const a=JSON.parse(st.s);root.textContent='';for(const[t,x,id]of a)root.append(mk({t,x,id}));if(!root.children.length)root.append(mk({t:FIRST(),x:''}));fitAll(root.children);
  H.last=st.s;H.lf=st.f;H.lt=0;H.fn=false;flush();paginate();const f=st.f,e=(f&&root.children[Math.min(f[0],root.children.length-1)])||root.lastElementChild;e.focus();
  try{const p=Math.min(f?f[1]:e.value.length,e.value.length);e.setSelectionRange(p,p)}catch(x){}sync();updUR()}
 function undo(){commit(true);if(!H.u.length)return;H.r.push({s:H.last,f:caret()});const r=H.r;applyS(H.u.pop());H.r=r;updUR()}
@@ -1004,7 +1016,7 @@ function renderHome(){const a=idx(),c={sp:0,nv:0};a.forEach(x=>c[x.k==='nv'?'nv'
    L.length?h('div',{className:'works'},...L.map(workBtn)):h('div',{className:'empty'},hk==='nv'?'لا توجد روايات بعد. اكتب اسمها واضغط «رواية جديدة».':'لا توجد سيناريوهات بعد. اكتب اسمه واضغط «سيناريو جديد».'))}
  else{const L=a.filter(x=>localT(x.id)>1).sort(byT).slice(0,5);if(L.length)hlist.append(h('div',{className:'sec'},'تابع من حيث توقفت'),h('div',{className:'works'},...L.map(workBtn)))}}
 homeEl.querySelectorAll('.kind').forEach(b=>b.onclick=()=>{hk=hk===b.dataset.k?null:b.dataset.k;renderHome();if(hk)hlist.scrollIntoView({behavior:'smooth',block:'start'})});
-function showEditor(){document.body.classList.remove('home');closePanel();[...root.children].forEach(fit);paginate();scrollTo(0,0);if(!(history.state&&history.state.ed))history.pushState({ed:1},'')}
+function showEditor(){document.body.classList.remove('home');closePanel();fitAll(root.children);paginate();scrollTo(0,0);if(!(history.state&&history.state.ed))history.pushState({ed:1},'')}
 function goHome(fromPop){if(!fromPop&&history.state&&history.state.ed){history.back();return}
  flush();writePlan();menu.hidden=true;smenu.hidden=true;pj.style.display='none';closePanel();acEl.style.display='none';chip.style.display='none';if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
  document.body.classList.add('home');hk=MODE;renderHome();scrollTo(0,0)}
@@ -1036,7 +1048,7 @@ addEventListener('pagehide',()=>{if(DB.db)pushNow()});
 addEventListener('online',()=>{prepGIS().catch(()=>{});if(DB.db)pull().then(()=>pushNow());else if(G.tok&&lget('hasp:gcon'))driveStart()});
 /* ---------- form: film / tv ---------- */
 function tvMark(){const tv=TVF();let pl=false,first=true;[...root.children].forEach(e=>{const left=TVL.has(e.p.t);e.classList.toggle('gs',tv&&(first||(!left&&pl)));first=false;pl=left})}
-const frb=btn('شكل الصفحة: فيلم (عمود واحد)',()=>{plan.form=TVF()?'':'tv';writePlan();refreshForm();paginate();[...root.children].forEach(fit);note(TVF()?'صار الشكل مسلسلًا بعمودين: الوصف على اليمين والحوار على اليسار':'صار الشكل فيلمًا بعمود واحد')});
+const frb=btn('شكل الصفحة: فيلم (عمود واحد)',()=>{plan.form=TVF()?'':'tv';writePlan();refreshForm();paginate();fitAll(root.children);note(TVF()?'صار الشكل مسلسلًا بعمودين: الوصف على اليمين والحوار على اليسار':'صار الشكل فيلمًا بعمود واحد')});
 function tvShift(){const els=[...root.children];els.forEach(e=>{e.style.marginTop=''});if(!TVF())return;
  const G=tvGroups(els.map(e=>({t:e.p.t}))),mt=e=>parseFloat(getComputedStyle(e).marginTop)||0,ops=[];
  for(const g of G){if(!g.r.length||!g.l.length)continue;const a=els[g.r[0]],b=els[g.l[0]],d=b.offsetTop-a.offsetTop;if(d>0)ops.push([b,mt(b)-d])}
@@ -1110,8 +1122,8 @@ const ib=btn('تثبيت التطبيق على الجهاز',doInst);ib.hidden=t
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dP=e;ib.hidden=hinst.hidden=false});
 addEventListener('appinstalled',()=>{ib.hidden=hinst.hidden=true});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
-addEventListener('beforeunload',flush);
-document.fonts&&document.fonts.ready.then(()=>{if(!document.body.classList.contains('home'))[...root.children].forEach(fit)});
+{const keep=()=>{try{flush();writePlan()}catch(e){}};addEventListener('beforeunload',keep);addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()})}
+document.fonts&&document.fonts.ready.then(()=>{if(!document.body.classList.contains('home'))fitAll(root.children)});
 </script>
 <script>
 /* ===================== حكّاء برو: أدوات إضافية ===================== */
@@ -1524,7 +1536,7 @@ function fromFountain(t){const L=t.replace(/\r/g,'').replace(/\/\*[\s\S]*?\*\//g
    for(;i<L.length&&L[i].trim();i++){const y=L[i].trim();{const pr=/^\(.*\)$/.test(y);out.push({t:pr?'parenthetical':'dialogue',x:pr?y.slice(1,-1).trim():y})}}continue}
   out.push({t:'action',x:x.replace(/^!/,'')})}return out}
 function importDoc(name,items){if(!items.length){note('لم أجد نصًا في الملف');return}newWork('sp',name);root.textContent='';items.forEach(q=>root.append(mk({t:FD[q.t]?q.t:'action',x:q.x})));
- items.filter(q=>q.t==='character').forEach(q=>{const n=norm(q.x);if(n&&n.split(' ').length<=4)chars.add(n)});wr('hasp:chars',chars);[...root.children].forEach(fit);flush();save();showEditor();note('استُورد «'+name+'»: '+fmt(items.length)+' سطر')}
+ items.filter(q=>q.t==='character').forEach(q=>{const n=norm(q.x);if(n&&n.split(' ').length<=4)chars.add(n)});wr('hasp:chars',chars);fitAll(root.children);flush();save();showEditor();note('استُورد «'+name+'»: '+fmt(items.length)+' سطر')}
 async function dl(name,txt,type){const bl=new Blob([txt],{type}),f=new File([bl],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}await saveFile(name,bl)}
 function rXfer(b){back(b);const nm=projName().replace(/[\\/:*?"<>|]/g,'-');
  b.append(mu('صيغ البرامج العالمية: FDX يفتحه Final Draft وFade In وWriterDuet وArc Studio، وFountain نص بسيط تفتحه معظم برامج السيناريو. مفيد حين تطلب شركة إنتاج ملف Final Draft.'),
@@ -1729,7 +1741,7 @@ function rNewScene(b){if(spOnly(b))return;const R=recentLocs();
   SC.err?$('div',{style:'color:#b5301f;font-weight:700;margin-top:10px'},'⚠️ '+SC.err):'',$('button',{className:'bigb on',style:'width:100%;margin-top:12px',onclick:addScene},'ابدأ المشهد'))}
 TOOLS.newscene=['newscene','ابدأ مشهدًا',rNewScene];
 /* 🎓 تجربة تعليمية */
-function startLearn(){lsSet('hasp:tip:learn','1');newWork('sp','تجربة حكّاء');root.textContent='';[{t:'scene',x:'مشهد ١ - داخلي - الصالة - ليل'},{t:'action',x:'يدخل هشام الصالة المظلمة ويجد يارا جالسة'},{t:'character',x:'يارا'},{t:'dialogue',x:'إنت لسه صاحي يا بابا؟'}].forEach(q=>root.append(mk(q)));[...root.children].forEach(fit);flush();save();showEditor();setTimeout(()=>openTool('learn'),350)}
+function startLearn(){lsSet('hasp:tip:learn','1');newWork('sp','تجربة حكّاء');root.textContent='';[{t:'scene',x:'مشهد ١ - داخلي - الصالة - ليل'},{t:'action',x:'يدخل هشام الصالة المظلمة ويجد يارا جالسة'},{t:'character',x:'يارا'},{t:'dialogue',x:'إنت لسه صاحي يا بابا؟'}].forEach(q=>root.append(mk(q)));fitAll(root.children);flush();save();showEditor();setTimeout(()=>openTool('learn'),350)}
 function rLearn(b){back(b);b.append(mu('تجربة قصيرة على مشهد جاهز، خطوة خطوة. اضغط ✕ لتكتب فوقه بحرية.'),
  ...[['١','اضغط على سطر الحوار «إنت لسه صاحي يا بابا؟» وغيّر فيه كلمة.'],['٢','اضغط Enter مرتين: يرجع للوصف. اكتب وصفًا يبدأ بفعل مثل «ينظر إليها».'],['٣','اكتب «هشام:» ثم كلامه. الاسم والنقطتان يحوّلانه إلى شخصية وحوار.'],['٤','اضغط 🎤 وقل: «سطر جديد يارا بغضب إنتي كنتي فين علامة استفهام».'],['٥','اضغط 🎬 وابدأ مشهدًا جديدًا بالأزرار: داخلي، ليل، نفس المكان.'],['٦','قل «قطع» لتنهي المشهد. وجرّب «وضع التركيز» من قائمة ⋮.']].map(([n,t])=>card($('b',{},n+'. '),t)))}
 TOOLS.learn=['learn','تجربة تعليمية',rLearn];
@@ -1887,14 +1899,15 @@ try{if(!document.body.classList.contains('home'))buildRail()}catch(e){}
 })();
 
 /* ---------- تنسيق عنوان المشهد: «مشهد ١ - داخلي - الصيدلية - نهار» ---------- */
+function fmtNo(ta){return fmtScene(ta.value.split(/\r\n|\r|\n/)[0]).replace(/^\s*مشهد\s*-\s*(?=\S)/,()=>'مشهد '+toAr(sceneNo(ta))+' - ')}
 function fmtScene(x){const K='داخلي خارجي|داخلى خارجى|داخلي|داخلى|خارجي|خارجى|نهار|نهارا|ليل|ليلا|صباح|صباحا|مساء|مساءا|فجر|غروب|شروق|ظهر|عصر';
  let v=String(x||'').replace(/\s*[-–—]\s*/g,' - ').replace(/\s+/g,' ').trim();if(!v)return v;
  v=v.replace(/^(مشهد\s*[\d٠-٩]+[A-Za-z]*)\s*(?!-)/,'$1 - ');
  v=v.replace(new RegExp('(^|\\s)('+K+')(?=\\s|$)','g'),' - $2 - ');
  v=v.replace(/([^\s-])\s+((?:الساعة\s*)?[\d٠-٩]{1,2}\s*[:٫]\s*[\d٠-٩]{2})(?=\s|$)/,'$1 - $2');
  return v.replace(/(\s*-\s*)+/g,' - ').replace(/^\s*-\s*|\s*-\s*$/g,'').trim()}
-{const _splitF=split;split=function(ta){if(MODE==='sp'&&ta&&ta.p&&ta.p.t==='scene'){const L=ta.value.split(/\r\n|\r|\n/);const f=fmtScene(L[0]);if(f!==L[0]){L[0]=f;ta.value=L.join('\n')}}return _splitF(ta)}}
-root.addEventListener('focusout',e=>{const ta=e.target;if(MODE!=='sp'||!ta||!ta.p||ta.p.t!=='scene')return;const f=fmtScene(ta.value);if(f!==ta.value){ta.value=f;ta.p.x=f;fit(ta);save()}});
+{const _splitF=split;split=function(ta){if(MODE==='sp'&&ta&&ta.p&&ta.p.t==='scene'){const L=ta.value.split(/\r\n|\r|\n/);const f=fmtNo(ta);if(f!==L[0]){L[0]=f;ta.value=L.join('\n')}}return _splitF(ta)}}
+root.addEventListener('focusout',e=>{const ta=e.target;if(MODE!=='sp'||!ta||!ta.p||ta.p.t!=='scene')return;const f=fmtNo(ta);if(f!==ta.value){ta.value=f;ta.p.x=f;fit(ta);save()}});
 
 /* ===== إصلاحات الإصدار ١٠: الخط في Word، ودقة PDF، والتعرف على السطر أثناء الكتابة ===== */
 const PS_=4/3; /* صفحات PDF بدقة 200 نقطة/بوصة بدل 150 */
@@ -1921,7 +1934,7 @@ function jLine(c,l,re,y,w){const ws=l.split(' ').filter(Boolean),wd=ws.map(x=>c.
 root.addEventListener('input',e=>{const ta=e.target;if(!ta||!ta.p||!smart||MODE!=='sp'||ta.dataset.manual||ta.value.length>10||/\n/.test(ta.value))return;
  if((ta.p.t==='action'&&/^\s*مشهد[\s\d٠-٩]/.test(ta.value))||(ta.p.t==='dialogue'&&/^\s*مشهد\s*[\d٠-٩]/.test(ta.value))){beginStruct();retype(ta,'scene');save();sync()}});
 function revShd(){return '<w:shd w:val="clear" w:color="auto" w:fill="'+(window.REVFILL||'DCE9FF')+'"/>'}
-const BUILD='12.7';
+const BUILD='12.8';
 (function(){if(!/^https?:$/.test(location.protocol))return;let lastC=0,shown=false;
  function bar(){if(shown)return;shown=true;const d=document.createElement('div');d.id='updbar';d.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9999;background:var(--ac,#2a7de1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px';
   const s=document.createElement('span');s.style.flex='1';s.textContent='✨ نسخة جديدة من حكّاء جاهزة';
@@ -2014,7 +2027,7 @@ function applyRes(){if(!RES||!RES.edit)return;const raw=between(RES.out)||RES.ou
  else{const items=parseTagged(raw);if(!items.length){note('الرد مفيهوش نص يتطبق');return}const els=d.els.filter(e=>e.isConnected);if(!els.length){note('الجزء الأصلي مبقاش موجود');return}
   const anchor=els[els.length-1],nw=items.map(q=>mk({t:q.t,x:q.x}));
   if(RES.edit==='append'){anchor.after(...nw);if(els.every(e=>!e.value.trim()))els.forEach(e=>e.remove())}else{els[0].before(...nw);els.forEach(e=>e.remove())}
-  nw.forEach(fit);items.filter(q=>q.t==='character').forEach(q=>{const n=norm(q.x);if(n&&n.split(' ').length<=4)chars.add(n)});wr('hasp:chars',chars);setTimeout(()=>jump(nw[0]),50)}
+  fitAll(nw);items.filter(q=>q.t==='character').forEach(q=>{const n=norm(q.x);if(n&&n.split(' ').length<=4)chars.add(n)});wr('hasp:chars',chars);setTimeout(()=>jump(nw[0]),50)}
  flush();commit(true);paginate();RES.applied=true;note('✓ اتطبق في النص. لو مش عاجبك اضغط زر التراجع ↶');if(curTool==='ai'||curTool==='tell')renderTool()}
 /* عرض الرد: عناوين وخط عريض وقوائم */
 function rich(t){const w=$('div',{style:'line-height:1.85;font-size:15px;white-space:pre-wrap;word-break:break-word'});
@@ -2225,7 +2238,7 @@ function rShort(b){const p=plan,A=[...root.children],w=A.reduce((a,e)=>a+wc(e.va
  const ck=p.ssC=p.ssC||{};if(F!=='novel')b.append(card($('b',{},'✅ قائمة القصة القصيرة الناجحة'),...SSCHK.map((t,i)=>$('label',{className:'r',style:'margin:2px 0'},$('input',{type:'checkbox',checked:!!ck[i],onchange(e){ck[i]=e.target.checked;savePlan()}}),$('span',{},t)))));
  b.append(card($('b',{},'🧱 قوالب بناء جاهزة'),mu(F==='short'?'بيضيف القالب في آخر النص فقرات إرشادية بينها فواصل، تكتب مكانها.':'بيضيف القالب في آخر النص: عنوان + فقرات إرشادية تكتب مكانها.'),...SSTPL.map(([n,L])=>$('button',{style:'display:block;width:100%;text-align:start;margin:4px 0',onclick(){flush();commit(true);
   const nw=F==='short'?L.flatMap((x,i)=>(i?[mk({t:'sep',x:'✱ ✱ ✱'})]:[]).concat([mk({t:'para',x:'['+x+']'})])):[mk({t:'chapter',x:'عنوان القصة — '+n})].concat(L.map(x=>mk({t:'para',x:'['+x+']'})));
-  root.append(...nw);nw.forEach(fit);flush();commit(true);paginate();jump(nw[0]);note('اتضاف القالب. اكتب مكان كل سطر بين []')}},'➕ '+n))));
+  root.append(...nw);fitAll(nw);flush();commit(true);paginate();jump(nw[0]);note('اتضاف القالب. اكتب مكان كل سطر بين []')}},'➕ '+n))));
  b.append($('b',{},'🤖 الفريق للقصة القصيرة'),$('div',{className:'hub'},...SACTS.map(a=>$('button',{onclick(){run(a,AI().q||'')}},$('b',{},a.ic+' '+a.n),$('small',{},a.edit==='append'?'يضيف للنص':a.edit?'يعدّل الجزء الحالي':'اقتراحات')))))}
 /* ---- المجموعة القصصية = اسم يجمع قصص قصيرة منفصلة (مش ملف) ---- */
 function shortsAll(){return idx().filter(x=>x.k==='nv').map(x=>{const d=projData(x.id),pl=d.plan||{};return{x,pl,d}}).filter(o=>o.pl.form==='short')}
@@ -2996,6 +3009,30 @@ renderPj=function(msg){_render(msg);const r=row(),s=document.createElement('span
 setInterval(()=>{if(dir&&!document.hidden)sync(false)},8000);
 document.addEventListener('visibilitychange',()=>{if(dir)sync(false)});
 ready.then(()=>{if(dir)setTimeout(()=>sync(false),3000)});
+})();
+</script>
+<script>
+/* ===================== 🛟 أمان الكتابة: مساحة ممتلئة، ونافذتان مفتوحتان ===================== */
+(function(){
+const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('hakkaa_rescue',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const run=async(m,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})};
+const file=o=>saveFile('hakkaa-'+String(o.name||'عمل').replace(/[\\/:*?"<>|]/g,'-').slice(0,50)+'.json',new Blob([JSON.stringify({app:'hasp',v:1,projects:[{id:o.id,name:o.name,k:o.k,doc:o.doc,plan:o.plan}],chars:[...chars]})],{type:'application/json'}));
+const nowWork=()=>({id:pid,name:projName(),k:MODE,doc:[...root.children].map(e=>({t:e.p.t,x:e.p.x,id:e.p.id})),plan:JSON.parse(JSON.stringify(plan||{})),t:Date.now()});
+let bar=null,bad=false,rt=0;
+function show(msg,acts){hide();bar=h('div',{id:'rescue',style:'position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:9998;background:#b3261e;color:#fff;border-radius:14px;padding:12px;font-size:14px;line-height:1.7;box-shadow:0 6px 24px rgba(0,0,0,.35)'},h('div',{},msg),h('div',{style:'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap'},...acts.map(([t,f])=>h('button',{type:'button',style:'min-height:38px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#7a1a14;font-weight:700',onclick:f},t))));bar.setAttribute('role','alert');document.body.append(bar)}
+function hide(){if(bar)bar.remove();bar=null}
+window.__rescue=function(isBad){if(!isBad){if(bad){const s=JSON.stringify(plan);if(lget(KEY+':plan')!==s&&planHas(plan)&&!lsSet(KEY+':plan',s))return;bad=false;hide();run('readwrite',s=>s.delete('w:'+pid)).catch(()=>{})}return}
+ const w=nowWork();clearTimeout(rt);rt=setTimeout(()=>run('readwrite',s=>s.put(w,'w:'+w.id)).catch(()=>{}),100);
+ if(!bad){bad=true;show('⚠️ مساحة التخزين ممتلئة، والكلام الجديد في «'+w.name+'» لم يُحفظ بالشكل العادي. نزّل نسخة منه الآن، ثم احذف أعمالًا أو صورًا قديمة.',[['⬇️ نزّل نسخة الآن',()=>file(nowWork())],['جرّب الحفظ ثانية',()=>{writePlan();flush();if(!bad)note('تم الحفظ ✓')}]])}};
+/* بداية التشغيل: كلام لم يُحفظ المرة الماضية */
+setTimeout(async()=>{try{const L=(await run('readonly',s=>s.getAll())||[]).filter(w=>w&&Array.isArray(w.doc));if(!L.length||bad)return;const w=L.sort((a,b)=>b.t-a.t)[0];
+ const same=JSON.stringify(projData(w.id).doc)===JSON.stringify(w.doc),done=()=>{hide();run('readwrite',s=>s.delete('w:'+w.id)).catch(()=>{})};if(same){done();return}
+ show('🛟 «'+w.name+'» فيه كلام لم يُحفظ آخر مرة بسبب امتلاء المساحة، وهو محفوظ هنا.',[['استعده كعمل منفصل',()=>{const n0=idx().length;restore(JSON.stringify({app:'hasp',projects:[w]}));if(idx().length>n0)done()}],['⬇️ نزّله ملفًا',()=>file(w)],['لا أحتاجه',function(){if(this.dataset.c)done();else{this.dataset.c='1';this.textContent='تأكيد الحذف؟'}}]])}catch(e){}},1500);
+/* نفس العمل مفتوح في نافذتين: النافذة الثانية تتحدث فورًا بدل أن تكتب فوق الأولى */
+let stT=0;addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==KEY+':plan'||e.newValue==null)return;clearTimeout(stT);const old=e.key===KEY?e.oldValue:null;
+ const mine=JSON.stringify([...root.children].map(e=>({t:e.p.t,x:e.p.x,id:e.p.id})));
+ if(old!=null&&mine!==old&&mine!==e.newValue){let d=null;try{d=JSON.parse(e.newValue)}catch(x){}if(Array.isArray(d))saveVersionData(pid,'نسخة من نافذة أخرى',true,{doc:d,plan:projData(pid).plan});note('العمل مفتوح في نافذتين. نسخة النافذة الأخرى محفوظة في «المسودات»');return}
+ stT=setTimeout(()=>{const y=scrollY,a=document.activeElement&&document.activeElement.p?document.activeElement.p.id:null;if(!panel.hidden&&panel.contains(document.activeElement))return;clearTimeout(planT);clearTimeout(timer);openProj(pid,true);scrollTo(0,y);if(a&&!document.hidden){const e=[...root.children].find(x=>x.p.id===a);if(e)e.focus({preventScroll:true})}},60)});
 })();
 </script>
 </body></html>
