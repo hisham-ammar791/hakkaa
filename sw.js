@@ -1,17 +1,18 @@
 // Offline cache for حكّاء (Hakkaa).
 // Serves the app from cache (works with no internet) and refreshes the cache in the background,
 // so a new version uploaded to the site appears on the next launch.
-const CACHE = 'hakkaa-v62';
+const CACHE = 'hakkaa-v63';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'fonts/hakkaa-naskh.ttf', 'guide.html'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
+// Only our own old caches: the directing studio lives on the same site and keeps its caches here too.
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('hakkaa-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
