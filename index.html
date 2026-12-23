@@ -134,7 +134,7 @@ textarea.np{margin-top:60px}.flash{background:color-mix(in srgb,var(--ac) 22%,tr
 <button class="kind nv" data-k="nv"><svg class="art" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 13c-5-3-11-4-17-3v26c6-1 12 0 17 3 5-3 11-4 17-3V10c-6-1-12 0-17 3z"/><path d="M24 13v26"/><path d="M11 18h8M11 23h8M29 18h8M29 23h8"/></svg><b>رواية</b><span>فصول وسرد متصل مع عدّاد للكلمات وهدف يومي</span><em id="n-nv"></em></button>
 </div>
 <div id="hlist"></div>
-<div class="hfoot"><span id="hsync" class="hs" data-st="local">على هذا الجهاز</span><button id="hguide">دليل الاستخدام</button><button id="hdrive">Google Drive</button><button id="hshare">مشاركة التطبيق</button><button id="htheme">المظهر</button><button id="hinst" hidden>تثبيت التطبيق</button></div>
+<div class="hfoot"><span id="hsync" class="hs" data-st="local">على هذا الجهاز</span><button id="hguide">دليل الاستخدام</button><button id="hdrive">Google Drive</button><button id="htrash" hidden>المحذوفات</button><button id="hshare">مشاركة التطبيق</button><button id="htheme">المظهر</button><button id="hinst" hidden>تثبيت التطبيق</button></div>
 </div></section>
 <div id="ed">
 <header id="hdr"><div class="top">
@@ -231,6 +231,76 @@ textarea.np{margin-top:60px}.flash{background:color-mix(in srgb,var(--ac) 22%,tr
 </section>
 </div></section>
 <script>
+/* ===================== 🗄️ المخزن الكبير: كل أعمال حكّاء في IndexedDB بدل المساحة الصغيرة المشتركة مع الاستوديو =====================
+   HS له نفس أوامر localStorage (getItem/setItem/removeItem) ويرد فورًا من الذاكرة، ويكتب في القاعدة في الخلفية.
+   باقي سكربتات الصفحة (type="text/hakkaa") لا تعمل إلا بعد تحميل المخزن. */
+const HS=(()=>{
+ let LS=null;try{LS=window.localStorage}catch(e){}
+ const big=k=>String(k).startsWith('hasp:')&&k!=='hasp:theme',isVd=k=>String(k).startsWith('hasp:vd:'),J='haspj:',FLAG='hakkaa:idb',REV='hakkaa:rev';
+ const mem=new Map(),pend=new Map(),failed=new Set(),me=Math.random().toString(36).slice(2);let db=null,on=false,fly=null,lastRev='',bc=null,rt=0;
+ const lsKeys=p=>{const a=[];try{for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k&&p(k))a.push(k)}}catch(e){}return a};
+ const open=()=>new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('timeout')),8000),q=indexedDB.open('hakkaa',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=()=>{clearTimeout(t);no(q.error)};
+  q.onsuccess=()=>{clearTimeout(t);const d=q.result;d.onversionchange=()=>d.close();d.onclose=()=>{if(db===d)db=null};ok(d)}});
+ const tx=(m,f)=>new Promise((ok,no)=>{let r;const t=db.transaction('kv',m);t.oncomplete=()=>ok(r&&r.result);t.onabort=t.onerror=()=>no(t.error||new Error('abort'));r=f(t.objectStore('kv'))});
+ async function readAll(){const m=new Map(),ks=await tx('readonly',s=>s.getAllKeys());await tx('readonly',s=>{for(const k of ks)if(!isVd(k)){const r=s.get(k);r.onsuccess=()=>m.set(k,r.result)}});return m}
+ const pj=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v}catch(e){return d}};
+ const idOf=k=>{const m=/^hasp:(?:doc|p:([^:]+))(:plan)?$/.exec(k);return m?m[1]||'p1':null};
+ const extra=[];
+ /* نسخة قديمة من حكّاء كانت مفتوحة وكتبت في المكان القديم بعد النقل: ندمج ولا نمسح */
+ function merge(k,a,b,T){const u=(x,y,key)=>{const s=new Set(x.map(key));return JSON.stringify([...x,...y.filter(z=>!s.has(key(z)))])};
+  if(k==='hasp:idx')return u(pj(a,[]),pj(b,[]),x=>x&&x.id);if(k==='hasp:del'||k==='hasp:chars'||k==='hasp:rej')return u(pj(a,[]),pj(b,[]),x=>x);if(k.startsWith('hasp:vl:'))return u(pj(a,[]),pj(b,[]),x=>x&&x.id);
+  if(k.startsWith('hasp:t:'))return String(Math.max(+a||0,+b||0));if(k==='hasp:ideas'){const m=new Map();for(const x of[...pj(a,[]),...pj(b,[])]){if(!x||!x.id)continue;const o=m.get(x.id);if(!o||(+x.u||0)>(+o.u||0))m.set(x.id,x)}return JSON.stringify([...m.values()])}
+  const id=idOf(k);if(id){const newer=T.ls[id]>T.db[id];if(!k.endsWith(':plan'))extra.push({id,doc:pj(newer?a:b,[]),plan:pj(newer?T.dbPlan(id):T.lsPlan(id),null)});return newer?b:a}return b}
+ async function load(){extra.length=0;return navigator.locks&&navigator.locks.request&&window.indexedDB?navigator.locks.request('hakkaa-load',load1):load1()}
+ async function load1(){
+  if(!window.indexedDB||!LS){if(LS&&LS.getItem(FLAG))throw new Error('no idb');return}
+  try{db=await open()}catch(e){if(LS.getItem(FLAG))throw e;return}
+  for(const[k,v]of await readAll())mem.set(k,v);
+  const put=new Map(),old=lsKeys(big),jr=lsKeys(k=>k.startsWith(J));
+  const T={ls:{},db:{},dbPlan:id=>mem.get((id==='p1'?'hasp:doc':'hasp:p:'+id)+':plan'),lsPlan:id=>LS.getItem((id==='p1'?'hasp:doc':'hasp:p:'+id)+':plan')};
+  for(const k of old)if(idOf(k)){const id=idOf(k);T.ls[id]=+LS.getItem('hasp:t:'+id)||0;T.db[id]=+mem.get('hasp:t:'+id)||0}
+  const was=new Map(old.map(k=>[k,LS.getItem(k)]));const seen=new Set(await tx('readonly',s=>s.getAllKeys()));
+  const plans=new Map(mem);T.dbPlan=id=>plans.get((id==='p1'?'hasp:doc':'hasp:p:'+id)+':plan');
+  for(const k of old){const v=was.get(k);if(v===null)continue;if(isVd(k)){if(!seen.has(k))put.set(k,v);continue}const o=plans.get(k);if(o===v)continue;put.set(k,o===undefined?v:merge(k,o,v,T))}
+  for(const jk of jr){const k=jk.slice(J.length),j=pj(LS.getItem(jk),null);if(!j)continue;const id=idOf(k),t=+mem.get('hasp:t:'+(id||''))||0;if(id&&t>j.t)continue;if(j.d)put.set(k,null);else if(k.startsWith('hasp:t:')&&(+mem.get(k)||0)>(+j.v||0))continue;else put.set(k,j.v)}
+  if(put.size){await tx('readwrite',s=>{for(const[k,v]of put)v===null?s.delete(k):s.put(v,k)});
+   /* لا نمسح القديم إلا بعد قراءة الجديد والتأكد أنه مطابق حرفًا بحرف */
+   const back=new Map();await tx('readonly',s=>{for(const k of put.keys()){const r=s.get(k);r.onsuccess=()=>back.set(k,r.result)}});
+   for(const[k,v]of put)if((v===null?undefined:v)!==back.get(k))throw new Error('verify '+k);
+   for(const[k,v]of put){if(isVd(k))continue;v===null?mem.delete(k):mem.set(k,v)}}
+  LS.setItem(FLAG,'1');for(const k of old)if(LS.getItem(k)===was.get(k))LS.removeItem(k);for(const k of jr)LS.removeItem(k);
+  on=true;lastRev=LS.getItem(REV)||'';
+  try{bc=new BroadcastChannel('hakkaa');bc.onmessage=e=>{const d=e.data||{};if(d.from===me)return;lastRev=d.rev;for(const[k,v]of d.L)got(k,v)}}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}}
+ function got(k,v){if(isVd(k)||pend.has(k)||fly&&fly.has(k))return;const o=mem.has(k)?mem.get(k):null;if(o===v)return;v===null?mem.delete(k):mem.set(k,v);try{window.dispatchEvent(new StorageEvent('storage',{key:k,oldValue:o,newValue:v}))}catch(e){}}
+ /* النافذة كانت نايمة ونافذة أخرى كتبت: نحدّث الذاكرة قبل أي كتابة */
+ async function fresh(){try{const r=LS.getItem(REV)||'';if(r===lastRev)return;lastRev=r;if(!db)db=await open();const m=await readAll();for(const[k,v]of m)got(k,v);for(const k of[...mem.keys()])if(!m.has(k))got(k,null)}catch(e){}}
+ async function go(){if(fly||!pend.size)return;const b=fly=new Map(pend);pend.clear();
+  try{if(!db)db=await open();await tx('readwrite',s=>{for(const[k,v]of b)v===null?s.delete(k):s.put(v,k)});fly=null;
+   const had=failed.size;for(const k of b.keys()){failed.delete(k);if(!pend.has(k))try{LS.removeItem(J+k)}catch(e){}}
+   lastRev=me+':'+Date.now();try{LS.setItem(REV,lastRev)}catch(e){}if(bc)try{bc.postMessage({from:me,rev:lastRev,L:[...b].filter(([k])=>!isVd(k))})}catch(e){}
+   if(had&&!failed.size&&window.__rescue)window.__rescue(false);go()}
+  catch(e){fly=null;if(e&&e.name==='InvalidStateError')db=null;for(const[k,v]of b){if(!pend.has(k))pend.set(k,v);failed.add(k)}if(window.__rescue)window.__rescue(true);clearTimeout(rt);rt=setTimeout(go,5000)}}
+ const q=(k,v)=>{pend.set(k,v);go()};
+ return{load,extra,
+  getItem(k){if(!on||!big(k))return LS.getItem(k);if(isVd(k))return pend.has(k)?pend.get(k):fly&&fly.has(k)?fly.get(k):null;return mem.has(k)?mem.get(k):null},
+  setItem(k,v){v=String(v);if(!on||!big(k)){LS.setItem(k,v);return}if(!isVd(k)){if(mem.get(k)===v)return;mem.set(k,v)}q(k,v)},
+  removeItem(k){if(!on||!big(k)){LS.removeItem(k);return}mem.delete(k);q(k,null)},
+  get length(){return LS.length},key(i){return LS.key(i)},
+  async aget(k){const v=this.getItem(k);if(v!==null||!on)return v;if(pend.has(k)||fly&&fly.has(k))return null;if(!db)db=await open();const r=await tx('readonly',s=>s.get(k));return r===undefined?null:r},
+  /* التطبيق بيتقفل وفيه كتابة لم تكتمل: نسخة سريعة تُقرأ في الفتحة الجاية */
+  journal(){if(!on)return;const m=new Map(fly||[]);for(const[k,v]of pend)m.set(k,v);for(const[k,v]of m)if(!isVd(k))try{LS.setItem(J+k,JSON.stringify(v===null?{d:1,t:Date.now()}:{v,t:Date.now()}))}catch(e){}},
+  idle:()=>new Promise(ok=>{const f=()=>!fly&&!pend.size?ok():setTimeout(f,20);f()}),retry:()=>{clearTimeout(rt);go()},bad:()=>failed.size>0,isBig:()=>on}})();
+{let bip=null;const f=e=>{e.preventDefault();bip=e};window.addEventListener('beforeinstallprompt',f);
+ const boot=async()=>{let err=null;for(let i=0;i<3;i++){try{await HS.load();err=null;break}catch(e){err=e;await new Promise(r=>setTimeout(r,400))}}
+  if(err){const d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;background:#2B1A4A;color:#fff;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:17px;line-height:1.9';d.textContent='تعذّر فتح مخزن أعمالك الآن. أعمالك لم تُمسح. أغلق نوافذ حكّاء الأخرى ثم أعد المحاولة.';const b=document.createElement('button');b.textContent='أعد المحاولة';b.style.cssText='min-height:46px;padding:0 24px;border:0;border-radius:12px;background:#fff;color:#2B1A4A;font-weight:700;font-size:16px';b.onclick=()=>location.reload();d.append(b);document.body.append(d);return}
+  window.removeEventListener('beforeinstallprompt',f);
+  for(const s of[...document.querySelectorAll('script[type="text/hakkaa"]')]){const n=document.createElement('script');n.textContent=s.textContent;s.replaceWith(n)}
+  if(bip)window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'),{prompt:()=>bip.prompt(),userChoice:bip.userChoice}));document.documentElement.dataset.ready='1'};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot()}
+</script>
+<script type="text/hakkaa">
 /* مواصفات صفحة السيناريو (A4): مصدر واحد للمحرر وPDF وWord والنسخ. القياسات بالسنتيمتر؛ الإزاحة [من اليمين، من اليسار] داخل منطقة النص */
 const FMT={pg:{w:21,h:29.7},m:{t:2.5,b:2.5,r:3,l:2.5},pt:14,lh:21,wordFont:'Noto Naskh Arabic',gap:.6,gut:.5,
  ind:{scene:[0,0],action:[0,0],character:[4,2.5],dialogue:[2.5,2.5],parenthetical:[3.2,3.2],transition:[0,0]}};
@@ -247,7 +317,7 @@ let KEY='hasp:doc';
 const root=document.getElementById('doc'),bar=document.getElementById('bar'),typesEl=document.getElementById('types'),menu=document.getElementById('menu');
 let smart=true,timer;
 function saveFail(bad){if(window.__rescue)window.__rescue(bad)}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));return Array.isArray(d)&&d.length?d:null}catch(e){return null}}
+function load(){try{const d=JSON.parse(HS.getItem(KEY));return Array.isArray(d)&&d.length?d:null}catch(e){return null}}
 function save(){tvMark();clearTimeout(timer);timer=setTimeout(()=>{flush();paginate()},300);clearTimeout(H.ct);if(H.fn)commit(false);else H.ct=setTimeout(()=>commit(false),400)}
 function flush(){if(!root.children.length)return;const s=JSON.stringify([...root.children].map(e=>({t:e.p.t,x:e.p.x,id:e.p.id})));if(lget(KEY)!==s){if(!lsSet(KEY,s)){saveFail(true);return}setT(pid);schedulePush()}saveFail(false)}
 function fit(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}
@@ -284,8 +354,8 @@ function dlgCont(ta){const pv=ta.previousElementSibling;if(!pv||!pv.p||pv.p.t!==
  if(/^\s*[^:：\d.،؟?!"«»()]{1,24}?\s*[:：]/.test(v)){beginStruct();retype(ta,'action');if(colon(ta))return true;retype(ta,'dialogue');return false}
  if(/^\s*\S+\s/.test(v)&&isVerb(v.trim())){beginStruct();retype(ta,'action');sync()}
  return false}
-function rd(k){try{return new Set(JSON.parse(localStorage.getItem(k)||'[]'))}catch(e){return new Set()}}
-function wr(k,s){try{localStorage.setItem(k,JSON.stringify([...s]))}catch(e){}}
+function rd(k){try{return new Set(JSON.parse(HS.getItem(k)||'[]'))}catch(e){return new Set()}}
+function wr(k,s){try{HS.setItem(k,JSON.stringify([...s]))}catch(e){}}
 const chars=rd('hasp:chars'),rej=rd('hasp:rej');[...chars].forEach(n=>{if(/^مشهد(\s|$|[\d٠-٩])/.test(n))chars.delete(n)});wr('hasp:chars',chars);
 const chip=document.getElementById('chip');
 chip.addEventListener('mousedown',e=>e.preventDefault());
@@ -341,11 +411,11 @@ btn('وضع التركيز',()=>setFocus(true));
 function note(m){fx.textContent=m;fx.style.display='block';clearTimeout(note.t);note.t=setTimeout(()=>{fx.style.display='none'},6000)}
 const pj=document.getElementById('pj'),ttl=document.getElementById('ttl');
 const keyOf=id=>id==='p1'?'hasp:doc':'hasp:p:'+id;
-function idx(){try{const a=JSON.parse(localStorage.getItem('hasp:idx'));if(Array.isArray(a)&&a.length)return a}catch(e){}return[{id:'p1',name:'سيناريو بدون عنوان',k:'sp'}]}
+function idx(){try{const a=JSON.parse(HS.getItem('hasp:idx'));if(Array.isArray(a)&&a.length)return a}catch(e){}return[{id:'p1',name:'سيناريو بدون عنوان',k:'sp'}]}
 const kindOf=id=>((idx().find(x=>x.id===id)||{}).k==='nv'?'nv':'sp');
 function setIdx(a){lsSet('hasp:idx',JSON.stringify(a));schedulePush()}
 let pid='p1';
-function openProj(id,nf){if(root.children.length&&!nf){flush();writePlan()}const a=idx();if(!a.some(x=>x.id===id))id=a[0].id;pid=id;KEY=keyOf(id);try{localStorage.setItem('hasp:cur',id)}catch(e){}
+function openProj(id,nf){if(root.children.length&&!nf){flush();writePlan()}const a=idx();if(!a.some(x=>x.id===id))id=a[0].id;pid=id;KEY=keyOf(id);try{HS.setItem('hasp:cur',id)}catch(e){}
  setMode(kindOf(id));menu.hidden=true;pj.style.display='none';
  root.textContent='';for(const p of load()||[{t:FIRST(),x:''}])root.append(mk(p));if(smart&&healAll())flush();fitAll(root.children);
  ttl.textContent=a.find(x=>x.id===id).name;chip.style.display='none';fx.style.display='none';loadPlan();closePanel();paginate();
@@ -354,21 +424,33 @@ function row(){const r=document.createElement('div');r.className='r';return r}
 function pb(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=function(){fn.call(this)};return b}
 const KN={sp:{one:'سيناريو',many:'السيناريوهات',def:'سيناريو بدون عنوان'},nv:{one:'رواية',many:'الروايات',def:'رواية بدون عنوان'}};
 function newWork(k,name,form){const a=idx(),id='n'+Date.now().toString(36);a.push({id,name:(name||'').trim()||KN[k].def,k});setIdx(a);openProj(id);if(form==='tv'&&k==='sp'){plan.form='tv';writePlan();refreshForm()}return id}
-function delWork(id){const a=idx();try{localStorage.removeItem(keyOf(id));localStorage.removeItem(keyOf(id)+':plan')}catch(e){}for(const m of vList(id))lrm('hasp:vd:'+id+':'+m.id);lrm('hasp:vl:'+id);lrm('hasp:t:'+id);addDel(id);let b=a.filter(y=>y.id!==id);
- if(!b.length)b=[{id:'n'+Date.now().toString(36),name:KN[kindOf(id)].def,k:kindOf(id)}];setIdx(b);return b}
+const TRASH_DAYS=30;
+const trashL=()=>{try{const a=JSON.parse(lget('hasp:trash')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+/* العمل المحذوف ينتقل كاملًا (نص وخطة ومسودات) إلى السلة على هذا الجهاز */
+function toTrash(x){const id=x.id,d=projData(id);if(hasContent(d)){lsSet('hasp:tr:'+id,JSON.stringify({doc:d.doc,plan:d.plan,vl:vList(id).filter(m=>m.loc!==false)}));
+  lsSet('hasp:trash',JSON.stringify([...trashL().filter(y=>y.id!==id),{id,name:x.name,k:x.k==='nv'?'nv':'sp',t:Date.now(),w:d.doc.reduce((a,q)=>a+wc(String(q.x||'')),0)}]))}
+ else for(const m of vList(id))lrm('hasp:vd:'+id+':'+m.id);
+ lrm(keyOf(id));lrm(keyOf(id)+':plan');lrm('hasp:vl:'+id);lrm('hasp:t:'+id)}
+function purgeTrash(id){try{for(const m of JSON.parse(lget('hasp:tr:'+id)||'{}').vl||[])lrm('hasp:vd:'+id+':'+m.id)}catch(e){}lrm('hasp:tr:'+id);lsSet('hasp:trash',JSON.stringify(trashL().filter(y=>y.id!==id)))}
+async function unTrash(id){const x=trashL().find(y=>y.id===id);let o=null;try{o=JSON.parse(lget('hasp:tr:'+id))}catch(e){}if(!x||!o||!Array.isArray(o.doc)){note('تعذّر استرجاع هذا العمل');return null}
+ const n='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),L=[];for(const m of o.vl||[]){let v=null;try{v=await HS.aget('hasp:vd:'+id+':'+m.id)}catch(e){}if(v&&lsSet('hasp:vd:'+n+':'+m.id,v))L.push(m)}
+ if(!lsSet(keyOf(n),JSON.stringify(o.doc))||(o.plan&&!lsSet(keyOf(n)+':plan',JSON.stringify(o.plan)))){lrm(keyOf(n));for(const m of L)lrm('hasp:vd:'+n+':'+m.id);note('مساحة التخزين ممتلئة، والعمل باقٍ في السلة');return null}
+ if(L.length)lsSet('hasp:vl:'+n,JSON.stringify(L));setT(n);setIdx([...idx(),{id:n,name:x.name,k:x.k}]);purgeTrash(id);note('رجع «'+x.name+'» إلى أعمالك ✓');return n}
+function delWork(id){if(id===pid&&root.children.length){flush();writePlan()}const a=idx(),x=a.find(y=>y.id===id);if(x)toTrash(x);addDel(id);let b=a.filter(y=>y.id!==id);
+ if(!b.length)b=[{id:'n'+Date.now().toString(36),name:KN[x&&x.k==='nv'?'nv':'sp'].def,k:x&&x.k==='nv'?'nv':'sp'}];setIdx(b);return b}
 function renderPj(msg){pj.textContent='';const a=idx(),r0=row(),inp=document.createElement('input');inp.type='text';inp.placeholder='الاسم';inp.value=(a.find(x=>x.id===pid)||{}).name||'';
  r0.append(inp,pb('حفظ الاسم',()=>{const n=inp.value.trim();if(!n)return;a.find(x=>x.id===pid).name=n;setT(pid);setIdx(a);ttl.textContent=n;renderPj('تم تغيير الاسم')}),
   pb(MODE==='nv'?'رواية جديدة':'سيناريو جديد',()=>{newWork(MODE);showEditor()}));pj.append(r0);
  for(const x of a.filter(x=>(x.k==='nv'?'nv':'sp')===MODE)){const r=row(),s=document.createElement('span');s.textContent=(x.id===pid?'● ':'')+x.name;if(x.id===pid)s.className='cur';s.style.flex='1';
   r.append(s,pb('فتح',()=>{openProj(x.id);showEditor()}),pb('حذف',function(){if(this.dataset.c!=='1'){this.dataset.c='1';this.textContent='تأكيد الحذف؟';return}
-   const b=delWork(x.id);if(x.id===pid){root.textContent='';const nx=b.find(y=>(y.k==='nv'?'nv':'sp')===MODE)||b[0];openProj(nx.id);showEditor()}renderPj()}));pj.append(r)}
- const r2=row();r2.append(pb('نسخة احتياطية لكل الأعمال',backup),pb('استعادة من ملف',()=>fin.click()));
+   const b=delWork(x.id);if(x.id===pid){root.textContent='';const nx=b.find(y=>(y.k==='nv'?'nv':'sp')===MODE)||b[0];openProj(nx.id);showEditor()}renderPj('«'+x.name+'» في سلة المحذوفات '+TRASH_DAYS+' يومًا')}));pj.append(r)}
+ const r2=row();r2.append(pb('نسخة احتياطية لكل الأعمال',backup),pb('استعادة من ملف',()=>fin.click()),pb('🗑 سلة المحذوفات ('+fmt(trashL().length)+')',()=>{pj.style.display='none';openTool('trash')}));
  if(msg){const m=document.createElement('span');m.textContent=msg;r2.append(m)}pj.append(r2)}
 const fin=document.createElement('input');fin.type='file';fin.accept='.json,application/json';fin.hidden=true;document.body.append(fin);
 fin.onchange=async()=>{const f=fin.files[0];fin.value='';if(f)restore(await f.text())};
 async function saveFile(name,blob){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
-async function backup(){flush();writePlan();const ps=idx().map(x=>{let d=null,pl=null;try{d=JSON.parse(localStorage.getItem(keyOf(x.id)))}catch(e){}try{pl=JSON.parse(localStorage.getItem(keyOf(x.id)+':plan'))}catch(e){}return{id:x.id,name:x.name,k:x.k==='nv'?'nv':'sp',doc:d||[],plan:pl}});
+async function backup(){flush();writePlan();const ps=idx().map(x=>{let d=null,pl=null;try{d=JSON.parse(HS.getItem(keyOf(x.id)))}catch(e){}try{pl=JSON.parse(HS.getItem(keyOf(x.id)+':plan'))}catch(e){}return{id:x.id,name:x.name,k:x.k==='nv'?'nv':'sp',doc:d||[],plan:pl}});
  await saveFile('hakkaa-backup-'+new Date().toISOString().slice(0,10)+'.json',new Blob([JSON.stringify({app:'hasp',v:1,projects:ps,chars:[...chars],ideas:window.__ideas?__ideas.all():[]})],{type:'application/json'}));renderPj('تم إنشاء النسخة')}
 function restore(t){let o;try{o=JSON.parse(t);if(o.app!=='hasp'||!Array.isArray(o.projects))throw 0}catch(e){note('هذا الملف ليس نسخة احتياطية من حكّاء');renderPj('ملف غير صالح');return}
  flush();const a=idx();let n=0,full=0;
@@ -468,7 +550,7 @@ function jump(e){closePanel();e.scrollIntoView({block:'center',behavior:'smooth'
 let plan={},curTool=null,planT;
 const SEQ0=['الإعداد وتقديم العالم','الحدث المحفّز والتردد','عبور العتبة إلى العالم الجديد','المرح والألعاب','نقطة المنتصف والتصاعد','ضغط الخصوم وانهيار الخطة','ليلة الروح المظلمة والقرار','الذروة والخاتمة'];
 const BEATS=[['الصورة الافتتاحية','1','Opening Image'],['إعلان التيمة','5','Theme Stated'],['الإعداد','1-10','Set-Up'],['المحفّز','12','Catalyst'],['النقاش والتردد','12-25','Debate'],['الدخول إلى الفصل الثاني','25','Break into Two'],['القصة الفرعية B','30','B Story'],['المرح والألعاب','30-55','Fun and Games'],['نقطة المنتصف','55','Midpoint'],['الأشرار يقتربون','55-75','Bad Guys Close In'],['كل شيء ضاع','75','All Is Lost'],['ليلة الروح المظلمة','75-85','Dark Night of the Soul'],['الدخول إلى الفصل الثالث','85','Break into Three'],['النهاية','85-110','Finale'],['الصورة الختامية','110','Final Image']];
-function loadPlan(){try{plan=JSON.parse(localStorage.getItem(KEY+':plan'))||{}}catch(e){plan={}}plan.chars=plan.chars||{};plan.beats=plan.beats||{};plan.sc=plan.sc||{};plan.idea=plan.idea||{};plan.sos=plan.sos||{};plan.seq=plan.seq||SEQ0.map(n=>({name:n,sum:'',a:'',b:''}));try{refreshForm()}catch(e){}}
+function loadPlan(){try{plan=JSON.parse(HS.getItem(KEY+':plan'))||{}}catch(e){plan={}}plan.chars=plan.chars||{};plan.beats=plan.beats||{};plan.sc=plan.sc||{};plan.idea=plan.idea||{};plan.sos=plan.sos||{};plan.seq=plan.seq||SEQ0.map(n=>({name:n,sum:'',a:'',b:''}));try{refreshForm()}catch(e){}}
 function writePlan(){clearTimeout(planT);const s=JSON.stringify(plan),o=lget(KEY+':plan');if(o===s||(o===null&&!planHas(plan)))return;if(!lsSet(KEY+':plan',s)){saveFail(true);return}setT(pid);schedulePush()}
 function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||!!(p.wiki&&(p.wiki.world||Object.keys(p.wiki.e||{}).length))||(p.worlds||[]).length>0||(p.rels||[]).length>0||!!(p.split&&p.split.note)||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
 function savePlan(){clearTimeout(planT);planT=setTimeout(writePlan,300)}
@@ -725,11 +807,11 @@ async function exportPdf(){flush();const nm=(idx().find(x=>x.id===pid)||{}).name
  await saveFile(nm.replace(/[\\/:*?"<>|]/g,'-')+'.pdf',pdfFrom(js))}
 btn('تصدير PDF',()=>exportPdf());
 /* ---------- storage helpers ---------- */
-function lget(k){try{return localStorage.getItem(k)}catch(e){return null}}
-function lrm(k){try{localStorage.removeItem(k)}catch(e){}}
-function lsSet(k,v){for(let i=0;i<12;i++){try{localStorage.setItem(k,v);return true}catch(e){if(!pruneOne(k))return false}}return false}
-function pruneOne(keep){let best=null,bt=Infinity;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('hasp:vd:')&&k!==keep){const t=parseInt(k.split(':').pop().slice(0,-3),36);if(t<bt){bt=t;best=k}}}}catch(e){return false}
- if(!best)return false;lrm(best);const[, ,p,id]=best.split(':'),L=vList(p),e=L.find(x=>x.id===id);if(e){if(DB.db)e.loc=false;else L.splice(L.indexOf(e),1);try{localStorage.setItem('hasp:vl:'+p,JSON.stringify(L))}catch(x){}}return true}
+function lget(k){try{return HS.getItem(k)}catch(e){return null}}
+function lrm(k){try{HS.removeItem(k)}catch(e){}}
+function lsSet(k,v){for(let i=0;i<12;i++){try{HS.setItem(k,v);return true}catch(e){if(!pruneOne(k))return false}}return false}
+function pruneOne(keep){let best=null,bt=Infinity;try{for(let i=0;i<HS.length;i++){const k=HS.key(i);if(k&&k.startsWith('hasp:vd:')&&k!==keep){const t=parseInt(k.split(':').pop().slice(0,-3),36);if(t<bt){bt=t;best=k}}}}catch(e){return false}
+ if(!best)return false;lrm(best);const[, ,p,id]=best.split(':'),L=vList(p),e=L.find(x=>x.id===id);if(e){if(DB.db)e.loc=false;else L.splice(L.indexOf(e),1);try{HS.setItem('hasp:vl:'+p,JSON.stringify(L))}catch(x){}}return true}
 const localT=id=>+lget('hasp:t:'+id)||0;
 function setT(id,v){return lsSet('hasp:t:'+id,String(v||Date.now()))}
 function projData(id){const k=keyOf(id);let d=null,p=null;try{d=JSON.parse(lget(k))}catch(e){}try{p=JSON.parse(lget(k+':plan'))}catch(e){}return{doc:Array.isArray(d)?d:[],plan:p}}
@@ -793,7 +875,7 @@ async function pushNow(){if(!DB.db)return;clearTimeout(DB.timer);flush();writePl
  DB.CT=rt;setSt('ok')}catch(e){st0(e)}})}
 async function pull(){if(!DB.db)return;return enq(async()=>{try{flush();writePlan();
  const m=await retry(()=>dref('meta').get());if(!m.exists)return;const R=m.data(),rt=R.t||{},del=new Set([...dels(),...(R.del||[])]);lsSet('hasp:del',JSON.stringify([...del]));
- let a=idx();const nm0=Object.fromEntries(a.map(x=>[x.id,x.name]));for(const x of a)if(del.has(x.id)){lrm(keyOf(x.id));lrm(keyOf(x.id)+':plan');lrm('hasp:t:'+x.id)}a=a.filter(x=>!del.has(x.id));
+ let a=idx();const nm0=Object.fromEntries(a.map(x=>[x.id,x.name]));for(const x of a)if(del.has(x.id))toTrash(x);a=a.filter(x=>!del.has(x.id));
  for(const c of R.idx||[])if(c&&c.id&&!del.has(c.id)&&!a.some(x=>x.id===c.id))a.push({id:String(c.id),name:String(c.name||'عمل'),k:c.k==='nv'?'nv':'sp'});
  const n0=chars.size;for(const c of R.chars||[])chars.add(String(c));if(chars.size!==n0)lsSet('hasp:chars',JSON.stringify([...chars]));
  let reload=false;
@@ -836,6 +918,18 @@ function rDrive(b){const L={local:'غير متصل بـ Google Drive. كل شي�
   h('div',{className:'r'},h('button',{onclick(){const v=inp.value.trim();if(v===G.cid)return;G.cid=v;G.tc=null;lsSet('hasp:gcid',v);disconnect();prepGIS().then(()=>{note('حُفظ. اضغط «اتصال بـ Google Drive»');renderTool()}).catch(()=>note('حُفظ، لكن لا يوجد إنترنت الآن'))}},'حفظ المعرّف')))}
 TOOLS.drive=['drive','Drive',rDrive];
 
+/* ---------- سلة المحذوفات ---------- */
+IC.trash='<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/>';
+function rTrash(b){const L=trashL().sort((x,y)=>y.t-x.t);b.append(h('p',{className:'mu'},'أي عمل تحذفه يبقى هنا '+TRASH_DAYS+' يومًا على هذا الجهاز، بنصه وخطته ومسوداته، ثم يُحذف نهائيًا.'));
+ if(!L.length){b.append(h('p',{className:'mu'},'السلة فارغة.'));return}
+ const again=()=>{renderTool();if(document.body.classList.contains('home'))renderHome();else trashN()};
+ const sure=(t,f)=>h('button',{onclick(){if(this.dataset.c){f();again();return}this.dataset.c='1';this.textContent='تأكيد؟ لا رجوع بعدها'}},t);
+ for(const x of L){const left=Math.max(1,Math.ceil(TRASH_DAYS-(Date.now()-x.t)/864e5));b.append(h('div',{className:'card'},h('b',{},x.name),h('div',{className:'mu'},KN[x.k].one+'، '+fmt(x.w||0)+' كلمة، باقٍ '+fmt(left)+' يوم'),
+  h('div',{className:'r'},h('button',{onclick:async function(){this.disabled=true;await unTrash(x.id);again()}},'↩ استرجاع'),sure('حذف نهائي',()=>purgeTrash(x.id)))))}
+ b.append(h('div',{className:'r'},sure('إفراغ السلة',()=>{for(const x of trashL())purgeTrash(x.id)})))}
+TOOLS.trash=['trash','سلة المحذوفات',rTrash];
+function trashN(){const b=document.getElementById('htrash'),n=trashL().length;b.hidden=!n;b.textContent='🗑 المحذوفات ('+fmt(n)+')'}
+
 /* ---------- versions / drafts ---------- */
 function vList(p){try{const L=JSON.parse(lget('hasp:vl:'+p));return Array.isArray(L)?L:[]}catch(e){return[]}}
 async function getVL(p){const s=await retry(()=>dref('vl.'+p).get());return s.exists&&Array.isArray(s.data().list)?s.data().list.slice():[]}
@@ -844,7 +938,7 @@ async function saveVersionData(p,label,auto,data){const m={id:Date.now().toStrin
  const ok=lsSet('hasp:vd:'+p+':'+m.id,JSON.stringify(data)),L=vList(p);L.push(Object.assign({loc:ok},m));for(const r of pruneL(L))lrm('hasp:vd:'+p+':'+r.id);lsSet('hasp:vl:'+p,JSON.stringify(L));
  if(DB.db){try{await putBlob('v.'+p+'.'+m.id,data);const C=await getVL(p);C.push(m);const dc=pruneL(C);await retry(()=>dref('vl.'+p).set({list:C}));for(const r of dc)try{await delBlob('v.'+p+'.'+r.id)}catch(e){}}catch(e){}}
  return m}
-async function getVersion(p,m){const s=lget('hasp:vd:'+p+':'+m.id);if(s)try{return JSON.parse(s)}catch(e){}return DB.db?getBlob('v.'+p+'.'+m.id):null}
+async function getVersion(p,m){let s=null;try{s=await HS.aget('hasp:vd:'+p+':'+m.id)}catch(e){}if(s)try{return JSON.parse(s)}catch(e){}return DB.db?getBlob('v.'+p+'.'+m.id):null}
 async function delV(p,id){lsSet('hasp:vl:'+p,JSON.stringify(vList(p).filter(x=>x.id!==id)));lrm('hasp:vd:'+p+':'+id);
  if(DB.db){try{const C=(await getVL(p)).filter(x=>x.id!==id);await dref('vl.'+p).set({list:C});await delBlob('v.'+p+'.'+id)}catch(e){}}}
 async function restoreV(m){let d=null;try{d=await enq(()=>getVersion(pid,m))}catch(e){}if(!d||!Array.isArray(d.doc)){note('تعذر فتح هذه المسودة');return}
@@ -1006,11 +1100,11 @@ function ago(t){if(!t||t<1e6)return'';const s=(t-Date.now())/1000;for(const[n,v]
 const plural=n=>n===1?'عمل واحد':n===2?'عملان':n<=10?fmt(n)+' أعمال':fmt(n)+' عملًا';
 function workMeta(x){const d=projData(x.id).doc;if(x.k==='nv')return fmt(d.reduce((a,q)=>a+wc(String(q.x||'')),0))+' كلمة';return fmt(d.some(q=>q.x&&String(q.x).trim())?modelOf(d).pages:0)+' صفحة'}
 function workBtn(x){const k=x.k==='nv'?'nv':'sp',t=localT(x.id);return h('button',{className:'work '+k,onclick(){openProj(x.id);showEditor()}},h('b',{},x.name),h('small',{},KN[k].one+'، '+workMeta(x)+(t>1?'، '+ago(t):'')))}
-function renderHome(){const a=idx(),c={sp:0,nv:0};a.forEach(x=>c[x.k==='nv'?'nv':'sp']++);
+function renderHome(){trashN();const a=idx(),c={sp:0,nv:0};a.forEach(x=>c[x.k==='nv'?'nv':'sp']++);
  document.getElementById('n-sp').textContent=c.sp?plural(c.sp):'ابدأ أول سيناريو';document.getElementById('n-nv').textContent=c.nv?plural(c.nv):'ابدأ أول رواية';
  homeEl.querySelectorAll('.kind').forEach(b=>{b.classList.toggle('on',b.dataset.k===hk);b.setAttribute('aria-pressed',b.dataset.k===hk)});
  hlist.textContent='';hlist.className=hk||'';const byT=(p,q)=>localT(q.id)-localT(p.id);
- if(hk){const inp=h('input',{type:'text',placeholder:hk==='nv'?'اسم الرواية':'اسم السيناريو'}),fs=hk==='sp'?h('select',{title:'شكل الصفحة',onchange(){try{localStorage.setItem('hasp:form',this.value)}catch(e){}}},h('option',{value:'film'},'فيلم'),h('option',{value:'tv'},'مسلسل')):null,go=()=>{newWork(hk,inp.value,fs&&fs.value);showEditor()};if(fs)fs.value=lget('hasp:form')==='tv'?'tv':'film';inp.onkeydown=e=>{if(e.key==='Enter')go()};
+ if(hk){const inp=h('input',{type:'text',placeholder:hk==='nv'?'اسم الرواية':'اسم السيناريو'}),fs=hk==='sp'?h('select',{title:'شكل الصفحة',onchange(){try{HS.setItem('hasp:form',this.value)}catch(e){}}},h('option',{value:'film'},'فيلم'),h('option',{value:'tv'},'مسلسل')):null,go=()=>{newWork(hk,inp.value,fs&&fs.value);showEditor()};if(fs)fs.value=lget('hasp:form')==='tv'?'tv':'film';inp.onkeydown=e=>{if(e.key==='Enter')go()};
   const L=a.filter(x=>(x.k==='nv'?'nv':'sp')===hk).sort(byT);
   hlist.append(h('div',{className:'sec'},KN[hk].many),h('div',{className:'new'},inp,...(fs?[fs]:[]),h('button',{onclick:go},hk==='nv'?'رواية جديدة':'سيناريو جديد')),
    L.length?h('div',{className:'works'},...L.map(workBtn)):h('div',{className:'empty'},hk==='nv'?'لا توجد روايات بعد. اكتب اسمها واضغط «رواية جديدة».':'لا توجد سيناريوهات بعد. اكتب اسمه واضغط «سيناريو جديد».'))}
@@ -1021,25 +1115,26 @@ function goHome(fromPop){if(!fromPop&&history.state&&history.state.ed){history.b
  flush();writePlan();menu.hidden=true;smenu.hidden=true;pj.style.display='none';closePanel();acEl.style.display='none';chip.style.display='none';if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
  document.body.classList.add('home');hk=MODE;renderHome();scrollTo(0,0)}
 const guide=document.getElementById('guide');
-function gTab(k){guide.querySelectorAll('.gtabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===k));for(const s of['start','sp','nv'])document.getElementById('g-'+s).hidden=s!==k;guide.scrollTop=0;try{localStorage.setItem('hasp:gtab',k)}catch(e){}}
+function gTab(k){guide.querySelectorAll('.gtabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===k));for(const s of['start','sp','nv'])document.getElementById('g-'+s).hidden=s!==k;guide.scrollTop=0;try{HS.setItem('hasp:gtab',k)}catch(e){}}
 function openGuide(k){menu.hidden=true;closePanel();guide.hidden=false;gTab(k||lget('hasp:gtab')||'start');history.pushState({g:1},'');document.getElementById('gclose').focus()}
 function closeGuide(){if(history.state&&history.state.g)history.back();else guide.hidden=true}
 guide.querySelectorAll('.gtabs button').forEach(b=>b.onclick=()=>gTab(b.dataset.g));document.getElementById('gclose').onclick=closeGuide;
 document.getElementById('hguide').onclick=()=>openGuide();btn('دليل الاستخدام',()=>openGuide(MODE));
 const THEMES=[['auto','تلقائي (حسب الهاتف)'],['light','فاتح'],['paper','ورقي (كريمي)'],['dark','داكن']];
-function themeNow(){let t='auto';try{t=localStorage.getItem('hasp:theme')||'auto'}catch(e){}return THEMES.some(x=>x[0]===t)?t:'auto'}
+function themeNow(){let t='auto';try{t=HS.getItem('hasp:theme')||'auto'}catch(e){}return THEMES.some(x=>x[0]===t)?t:'auto'}
 function themeLabel(){return 'المظهر: '+THEMES.find(x=>x[0]===themeNow())[1]}
 let thb=null;
 function applyTheme(t){const r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);const dk=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#0F131B':'#2B1A4A';if(thb)thb.textContent=themeLabel();const h=document.getElementById('htheme');if(h)h.textContent=themeLabel()}
-function cycleTheme(){const i=THEMES.findIndex(x=>x[0]===themeNow()),n=THEMES[(i+1)%THEMES.length][0];try{localStorage.setItem('hasp:theme',n)}catch(e){}applyTheme(n)}
+function cycleTheme(){const i=THEMES.findIndex(x=>x[0]===themeNow()),n=THEMES[(i+1)%THEMES.length][0];try{HS.setItem('hasp:theme',n)}catch(e){}applyTheme(n)}
 thb=btn(themeLabel(),()=>cycleTheme());document.getElementById('htheme').onclick=cycleTheme;applyTheme(themeNow());
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!guide.hidden)closeGuide()});
 addEventListener('popstate',()=>{if(!guide.hidden){guide.hidden=true;return}if(window.__navPop&&window.__navPop())return;if(!document.body.classList.contains('home'))goHome(true)});
 document.getElementById('back').onclick=()=>goHome();document.getElementById('more').onclick=()=>{smenu.hidden=true;menu.hidden=!menu.hidden};
-document.getElementById('ttlw').onclick=togglePj;document.getElementById('hdrive').onclick=()=>openTool('drive');
+document.getElementById('ttlw').onclick=togglePj;document.getElementById('hdrive').onclick=()=>openTool('drive');document.getElementById('htrash').onclick=()=>openTool('trash');
 document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('#menu,#more'))menu.hidden=true;if(!smenu.hidden&&!e.target.closest('#smenu,#share'))smenu.hidden=true});
 
-openProj(localStorage.getItem('hasp:cur')||'p1');
+openProj(HS.getItem('hasp:cur')||'p1');
+for(const x of trashL())if(Date.now()-x.t>TRASH_DAYS*864e5)purgeTrash(x.id);
 renderHome();
 for(const x of idx())DB.basT[x.id]=localT(x.id);
 if(G.cid&&lget('hasp:gcon')){prepGIS().catch(()=>{});if(G.tok)driveStart();else setSt('auth')}
@@ -1122,10 +1217,10 @@ const ib=btn('تثبيت التطبيق على الجهاز',doInst);ib.hidden=t
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dP=e;ib.hidden=hinst.hidden=false});
 addEventListener('appinstalled',()=>{ib.hidden=hinst.hidden=true});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
-{const keep=()=>{try{flush();writePlan()}catch(e){}};addEventListener('beforeunload',keep);addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()})}
+{const keep=()=>{try{flush();writePlan()}catch(e){}HS.journal()};addEventListener('beforeunload',keep);addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()})}
 document.fonts&&document.fonts.ready.then(()=>{if(!document.body.classList.contains('home'))fitAll(root.children)});
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== حكّاء برو: أدوات إضافية ===================== */
 (function(){
 const $=(t,a,...k)=>h(t,a||{},...k);
@@ -1934,7 +2029,7 @@ function jLine(c,l,re,y,w){const ws=l.split(' ').filter(Boolean),wd=ws.map(x=>c.
 root.addEventListener('input',e=>{const ta=e.target;if(!ta||!ta.p||!smart||MODE!=='sp'||ta.dataset.manual||ta.value.length>10||/\n/.test(ta.value))return;
  if((ta.p.t==='action'&&/^\s*مشهد[\s\d٠-٩]/.test(ta.value))||(ta.p.t==='dialogue'&&/^\s*مشهد\s*[\d٠-٩]/.test(ta.value))){beginStruct();retype(ta,'scene');save();sync()}});
 function revShd(){return '<w:shd w:val="clear" w:color="auto" w:fill="'+(window.REVFILL||'DCE9FF')+'"/>'}
-const BUILD='12.8';
+const BUILD='13.0';
 (function(){if(!/^https?:$/.test(location.protocol))return;let lastC=0,shown=false;
  function bar(){if(shown)return;shown=true;const d=document.createElement('div');d.id='updbar';d.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9999;background:var(--ac,#2a7de1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px';
   const s=document.createElement('span');s.style.flex='1';s.textContent='✨ نسخة جديدة من حكّاء جاهزة';
@@ -1946,11 +2041,11 @@ const BUILD='12.8';
    const r=await fetch('index.html?fresh='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bar()}catch(e){}}
  window.__chkUpd=()=>{lastC=0;return chk()};setTimeout(chk,5000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(chk,2000)})})();
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== 🤖 فريق الكتابة + 📊 الإحصائيات + 🪶 القصة القصيرة ===================== */
 (function(){
 const $=(t,a,...k)=>h(t,a||{},...k),mu=t=>$('div',{className:'mu'},t),card=(...k)=>$('div',{className:'card'},...k);
-const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
+const lg=k=>{try{return HS.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{if(v==null)HS.removeItem(k);else HS.setItem(k,v)}catch(e){}};
 const CREW='أنت «فريق الكتابة» في تطبيق حكّاء: سيناريست وروائي ودراماتورج (Script Doctor) ومحرر أدبي ومدقق لغوي وباحث، بخبرة كبار الكتّاب العرب والعالميين (عبد الرحيم كامل، وحيد حامد، أسامة أنور عكاشة، نجيب محفوظ، يوسف إدريس، بهاء طاهر، تشيخوف، ستيفن كنج، جورج مارتن، آرون سوركين، فينس جيليجان، بونج جون هو). '+
  'تحترم صوت الكاتب وأسلوبه ولهجته؛ لا تحوّل العامية إلى فصحى ولا العكس إلا إن طُلب. أجب بالعربية، بإيجاز عملي وأمثلة محددة من نص الكاتب نفسه (اذكر رقم المشهد أو الفصل). '+
  'لا تمدح بلا سبب: إن وجدت عيبًا قله بوضوح ومعه الحل. استخدم عناوين قصيرة وقوائم. لا تخترع معلومات عن أعمال أو أشخاص حقيقيين؛ إن لم تكن متأكدًا قل ذلك. '+
@@ -2366,12 +2461,12 @@ wrap();setTimeout(wrap,0);window.addEventListener('load',wrap);
 try{buildRail();if(document.body.classList.contains('home'))renderHome();setMode(MODE)}catch(e){}
 })();
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== 💡 سدة الكاتب + 🎬 تفريغ المشاهد وجدول التصوير + 🎭 ورق الممثل + 📚 EPUB ===================== */
 (function(){
 const $=(t,a,...k)=>h(t,a||{},...k),mu=t=>$('div',{className:'mu'},t),card=(...k)=>$('div',{className:'card'},...k);
 const {HINFO,HT,NVOK}=window.__hub,AIx=window.__hkAI;
-const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lg=k=>{try{return HS.getItem(k)}catch(e){return null}};
 const tcat=t=>!t?'—':/ليل|مساء|فجر/.test(t)?'ليل':/غروب|شروق/.test(t)?'شروق/غروب':'نهار';
 const safeN=s=>String(s).replace(/[\\/:*?"<>|]/g,'-');
 const backHub=b=>b.append($('button',{className:'pback',onclick(){openTool('pro')}},'→ كل الأدوات'));
@@ -2498,11 +2593,11 @@ const _ok=window.__okIn0;window.__okIn0=k=>(k==='brk'||k==='sides')?MODE==='sp':
 btn('💡 سدة الكاتب',()=>openTool('block'));btn('📚 تصدير EPUB (كتاب إلكتروني)',()=>{if(MODE!=='nv'){note('EPUB للرواية والقصص. للسيناريو استخدم PDF أو Final Draft.');return}exportEpub()});
 })();
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== 🎙️ ورشة الحوار (سيناريو) + 🖋️ مزيج الأسلوب (رواية) ===================== */
 (function(){
 const $=(t,a,...k)=>h(t,a||{},...k),mu=t=>$('div',{className:'mu'},t),card=(...k)=>$('div',{className:'card'},...k);
-const {HINFO,HT,NVOK}=window.__hub,AIx=window.__hkAI;const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const {HINFO,HT,NVOK}=window.__hub,AIx=window.__hkAI;const lg=k=>{try{return HS.getItem(k)}catch(e){return null}};
 const ST=()=>{plan.sty=plan.sty||{};return plan.sty};
 /* ---------- أساتذة الحوار ---------- */
 const DM=[['mix','🏆 مزيج أفضلهم','أذكى سطر ممكن: قصير، من تحت السطح، وكل شخصية بصوتها'],['kamal','عبد الرحيم كامل','دفء مصري، خفة دم من الموقف، وجملة بسيطة بتوجع'],['salama','أيمن سلامة','حوار مشدود، مواجهات، وجمل قصيرة قاطعة'],['hamed','وحيد حامد','لاذع، ساخر، وبيكشف المجتمع والسلطة'],['okasha','أسامة أنور عكاشة','شعبي وفلسفي، شخصيات من لحم ودم، وجمل بتتحفظ'],['sorkin','آرون سوركين','سريع وذكي، تبادل كرة بين الشخصيات، وإيقاع موسيقي'],['tarantino','كوينتن تارانتينو','حوارات جانبية بتبني توتر، وكلام عادي قبل الانفجار'],['gilligan','فينس جيليجان','توتر تحت السطح، صمت، وتهديد هادي'],['wilder','بيلي وايلدر','كوميديا ذكية، قفلات، ونكتة بتكشف شخصية'],['bong','بونج جون هو','سخرية طبقية، تحولات مفاجئة بين الضحك والرعب']];
@@ -2575,11 +2670,11 @@ try{buildRail()}catch(e){}
 window.__hk3={lineAlts,useAlt,mixNote,dmNote,get ALT(){return ALT}};
 })();
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== 📈 قياس التحول والعاطفة في كل مشهد ===================== */
 (function(){
 const $=(t,a,...k)=>h(t,a||{},...k),mu=t=>$('div',{className:'mu'},t),card=(...k)=>$('div',{className:'card'},...k);
-const {HINFO,HT,NVOK}=window.__hub,AIx=window.__hkAI;const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const {HINFO,HT,NVOK}=window.__hub,AIx=window.__hkAI;const lg=k=>{try{return HS.getItem(k)}catch(e){return null}};
 const EMO=[['فرح','#e0b02b'],['حب/حنان','#d6457f'],['أمل','#2e9e5b'],['ترقب/تشويق','#8e55c7'],['دهشة','#0f9aa8'],['خوف/رعب','#3f56c4'],['حزن','#5b6b8c'],['غضب','#d6453d'],['قرف/اشمئزاز','#7a8a2b'],['خجل/ذنب','#a0785a'],['كوميديا','#e0962b']];
 const ec=e=>(EMO.find(x=>x[0]===e)||[0,'#999'])[1];
 const TT=[['action','فعل (حد عمل حاجة)'],['reveal','كشف (معلومة اتعرفت)'],['decision','قرار'],['none','مفيش تحول']];
@@ -2650,11 +2745,11 @@ const _rs=TOOLS.stats&&TOOLS.stats[2];if(_rs)TOOLS.stats[2]=function(b){_rs(b);b
 window.__hk4={data,applyJ,shiftType};
 })();
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== 🎬 ابعت لاستوديو الإخراج + 🧭 وضع بسيط/محترف ===================== */
 (function(){
 const $=(t,a,...k)=>h(t,a||{},...k),mu=t=>$('div',{className:'mu'},t),card=(...k)=>$('div',{className:'card'},...k);
-const {HINFO,HT,NVOK}=window.__hub;const lg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const {HINFO,HT,NVOK}=window.__hub;const lg=k=>{try{return HS.getItem(k)}catch(e){return null}},ls=(k,v)=>{try{HS.setItem(k,v);return true}catch(e){return false}};
 const STUDIO='../hisham-studio/film.html';
 function scriptText(els){const L=[];let pend=null;for(const e of els){const t=e.p.t,x=e.value.trim();if(!x)continue;
   if(t==='scene'){L.push('',x);pend=null}else if(t==='character'){pend=x}else if(t==='parenthetical'){if(pend)pend+=' '+(/^\(.*\)$/.test(x)?x:'('+x+')');else L.push('('+x+')')}
@@ -2812,7 +2907,7 @@ applyMode();
 window.__hk5={sendToStudio,scriptText,setSimple,isSimple};
 })();
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== ↩ رجوع خطوة: من أي أداة للي قبلها، ثم للنص، ثم للرئيسية ===================== */
 (function(){
 const NAV=[];let skip=false,ignore=0,homeReq=false;const ph=document.getElementById('phead'),pt=document.getElementById('ptit');
@@ -2837,7 +2932,7 @@ window.__navPop=function(){if(ignore>0){ignore--;return true}
 upd();
 })();
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== 🎬 ترويسة المشهد الجاهزة + الترقيم التلقائي ===================== */
 (function(){
 const HR=/^(\s*مشهد)\s*([\d٠-٩]+)([A-Za-z]*)/;
@@ -2889,11 +2984,11 @@ try{renum()}catch(e){}
 #hideas{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 16px;text-align:start;border:1.5px solid var(--bd);border-radius:18px;background:var(--paper);box-shadow:var(--sh);cursor:pointer}
 #hideas i{font-style:normal;font-size:28px}#hideas b{display:block;font-size:17px}#hideas span{color:var(--mu);font-size:13px}
 </style>
-<script>
+<script type="text/hakkaa">
 /* ===================== 💡 أفكار: تسجيل سريع بالكتابة أو الصوت ===================== */
 (function(){
 const K='hasp:ideas',DK='hasp:ideadraft';
-const read=()=>{try{const a=JSON.parse(localStorage.getItem(K)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const read=()=>{try{const a=JSON.parse(HS.getItem(K)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const write=a=>{const ok=lsSet(K,JSON.stringify(a));if(!ok)say('⚠️ مساحة التخزين ممتلئة، لم تُحفظ الفكرة');return ok};
 /* الدمج: لكل فكرة الأحدث تعديلًا؛ المحذوفة تبقى علامة حذف حتى لا ترجع من جهاز آخر */
 function mergeLists(a,b){const m=new Map();for(const x of [...a,...(Array.isArray(b)?b:[])]){if(!x||!x.id)continue;const o=m.get(x.id);if(!o||(+x.u||0)>(+o.u||0))m.set(String(x.id),{id:String(x.id),x:String(x.x||''),c:+x.c||0,u:+x.u||0,d:x.d?1:0})}return[...m.values()]}
@@ -2954,7 +3049,7 @@ document.querySelector('#home .kinds').after(h('button',{id:'hideas',type:'butto
 const top=h('button',{className:'ib',title:'أفكار',type:'button',onclick:open},'💡');top.setAttribute('aria-label','أفكار');document.getElementById('share').before(top);
 count();
 })();
-</script><script>
+</script><script type="text/hakkaa">
 /* ================== 📁 فولدر «حكّاء» على الجهاز: كل عمل ملف يتقرا، ويتحدّث لوحده ================== */
 (function(){
 if(typeof window.showDirectoryPicker!=='function')return;
@@ -3011,7 +3106,7 @@ document.addEventListener('visibilitychange',()=>{if(dir)sync(false)});
 ready.then(()=>{if(dir)setTimeout(()=>sync(false),3000)});
 })();
 </script>
-<script>
+<script type="text/hakkaa">
 /* ===================== 🛟 أمان الكتابة: مساحة ممتلئة، ونافذتان مفتوحتان ===================== */
 (function(){
 const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('hakkaa_rescue',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
@@ -3021,9 +3116,10 @@ const nowWork=()=>({id:pid,name:projName(),k:MODE,doc:[...root.children].map(e=>
 let bar=null,bad=false,rt=0;
 function show(msg,acts){hide();bar=h('div',{id:'rescue',style:'position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:9998;background:#b3261e;color:#fff;border-radius:14px;padding:12px;font-size:14px;line-height:1.7;box-shadow:0 6px 24px rgba(0,0,0,.35)'},h('div',{},msg),h('div',{style:'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap'},...acts.map(([t,f])=>h('button',{type:'button',style:'min-height:38px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#7a1a14;font-weight:700',onclick:f},t))));bar.setAttribute('role','alert');document.body.append(bar)}
 function hide(){if(bar)bar.remove();bar=null}
-window.__rescue=function(isBad){if(!isBad){if(bad){const s=JSON.stringify(plan);if(lget(KEY+':plan')!==s&&planHas(plan)&&!lsSet(KEY+':plan',s))return;bad=false;hide();run('readwrite',s=>s.delete('w:'+pid)).catch(()=>{})}return}
+window.__rescue=function(isBad){if(!isBad){if(bad){if(HS.bad())return;const s=JSON.stringify(plan);if(lget(KEY+':plan')!==s&&planHas(plan)&&!lsSet(KEY+':plan',s))return;bad=false;hide();run('readwrite',s=>s.delete('w:'+pid)).catch(()=>{})}return}
  const w=nowWork();clearTimeout(rt);rt=setTimeout(()=>run('readwrite',s=>s.put(w,'w:'+w.id)).catch(()=>{}),100);
- if(!bad){bad=true;show('⚠️ مساحة التخزين ممتلئة، والكلام الجديد في «'+w.name+'» لم يُحفظ بالشكل العادي. نزّل نسخة منه الآن، ثم احذف أعمالًا أو صورًا قديمة.',[['⬇️ نزّل نسخة الآن',()=>file(nowWork())],['جرّب الحفظ ثانية',()=>{writePlan();flush();if(!bad)note('تم الحفظ ✓')}]])}};
+ if(!bad){bad=true;show('⚠️ مساحة التخزين ممتلئة، والكلام الجديد في «'+w.name+'» لم يُحفظ بالشكل العادي. نزّل نسخة منه الآن، ثم احذف أعمالًا أو صورًا قديمة.',[['⬇️ نزّل نسخة الآن',()=>file(nowWork())],['جرّب الحفظ ثانية',()=>{HS.retry();writePlan();flush();setTimeout(()=>{if(!bad)note('تم الحفظ ✓')},600)}]])}};
+(async()=>{for(const x of HS.extra.splice(0))if(hasContent({doc:x.doc,plan:x.plan}))try{await saveVersionData(x.id,'من نسخة حكّاء القديمة',true,{doc:x.doc,plan:x.plan})}catch(e){}})();
 /* بداية التشغيل: كلام لم يُحفظ المرة الماضية */
 setTimeout(async()=>{try{const L=(await run('readonly',s=>s.getAll())||[]).filter(w=>w&&Array.isArray(w.doc));if(!L.length||bad)return;const w=L.sort((a,b)=>b.t-a.t)[0];
  const same=JSON.stringify(projData(w.id).doc)===JSON.stringify(w.doc),done=()=>{hide();run('readwrite',s=>s.delete('w:'+w.id)).catch(()=>{})};if(same){done();return}
@@ -3031,7 +3127,8 @@ setTimeout(async()=>{try{const L=(await run('readonly',s=>s.getAll())||[]).filte
 /* نفس العمل مفتوح في نافذتين: النافذة الثانية تتحدث فورًا بدل أن تكتب فوق الأولى */
 let stT=0;addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==KEY+':plan'||e.newValue==null)return;clearTimeout(stT);const old=e.key===KEY?e.oldValue:null;
  const mine=JSON.stringify([...root.children].map(e=>({t:e.p.t,x:e.p.x,id:e.p.id})));
- if(old!=null&&mine!==old&&mine!==e.newValue){let d=null;try{d=JSON.parse(e.newValue)}catch(x){}if(Array.isArray(d))saveVersionData(pid,'نسخة من نافذة أخرى',true,{doc:d,plan:projData(pid).plan});note('العمل مفتوح في نافذتين. نسخة النافذة الأخرى محفوظة في «المسودات»');return}
+ const nm=v=>{try{return JSON.stringify(JSON.parse(v).map(q=>({t:q.t,x:q.x,id:q.id})))}catch(x){return v}};
+ if(old!=null&&mine!==nm(old)&&mine!==nm(e.newValue)){let d=null;try{d=JSON.parse(e.newValue)}catch(x){}if(Array.isArray(d))saveVersionData(pid,'نسخة من نافذة أخرى',true,{doc:d,plan:projData(pid).plan});note('العمل مفتوح في نافذتين. نسخة النافذة الأخرى محفوظة في «المسودات»');return}
  stT=setTimeout(()=>{const y=scrollY,a=document.activeElement&&document.activeElement.p?document.activeElement.p.id:null;if(!panel.hidden&&panel.contains(document.activeElement))return;clearTimeout(planT);clearTimeout(timer);openProj(pid,true);scrollTo(0,y);if(a&&!document.hidden){const e=[...root.children].find(x=>x.p.id===a);if(e)e.focus({preventScroll:true})}},60)});
 })();
 </script>
