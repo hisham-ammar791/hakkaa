@@ -565,8 +565,28 @@ function simUI(o){const hasI=()=>['idea','log','prem','theme'].some(k=>String(o[
  return[h('b',{},'أعمال مشابهة'),h('div',{className:'mu'},'اكتب النوع الفني، ثم اضغط اسم مساعد ليبحث لك عن أعمال قريبة من فكرتك. الأسماء والسنوات تحتاج تحققًا منك (IMDb أو مواقع الكتب) قبل اعتمادها.'),fld('النوع الفني',o,'genre',1,'مثال: إثارة كوميدية اجتماعية'),
   h('div',{className:'r'},h('button',{onclick(){if(!hasI()){note('اكتب الفكرة أو اللوغ لاين أولًا');return}copyText(simPrompt()).then(ok=>note(ok?'نُسخ طلب البحث':'تعذّر النسخ'))}},'نسخ الطلب'),...[['gem','Gemini','https://gemini.google.com/app'],['gpt','ChatGPT','https://chatgpt.com/'],['claude','Claude','https://claude.ai/new']].map(([k,l,u])=>h('button',{onclick(){if(!hasI()){note('اكتب الفكرة أو اللوغ لاين أولًا');return}aiOpen(k,u,simPrompt())}},l))),
   fld('أعمال مشابهة (الصق النتيجة هنا)',o,'sim',8,'الاسم، السنة، ملخص، وجه الشبه، وما يميّز فكرتك')]}
-function rIdea(b){const o=plan.idea;
- b.append(fld('الفكرة',o,'idea',3,'ما الفكرة في سطرين؟'),fld('تطوير الفكرة',o,'dev',6,'من يريد ماذا؟ ما العائق؟ ما الثمن؟ كيف تنتهي؟'),fld('التيمة (الفكرة الجوهرية)',o,'theme',2,'مثال: الحب الحقيقي يتطلب تضحية'),fld('البريمس (الفرضية)',o,'prem',2,'ماذا لو…؟ مثال: ماذا لو اضطر قاتل مأجور إلى حماية شاهد ضد من استأجره؟'),fld('اللوغ لاين',o,'log',2,'عندما [حدث محفّز]، يضطر [البطل] إلى [هدف] قبل أن [خطر/ثمن]'),fld('المختصر (السينوبسس)',o,'syn',7,'صفحة واحدة بالنثر: البداية، والصراع، والذروة، والنهاية. ٢٠٠–٤٠٠ كلمة'),
+/* ---------- مراحل الكتابة للأفلام والمسلسلات: تنبيه بالناقص مع تخطّي مسجّل ---------- */
+const PROJQ=[['goal','الهدف (المشاهد يحس أو يفهم إيه؟)','مثال: يخرج مقتنع إن السكوت مش دايمًا أمان'],['aud','الجمهور','مثال: شباب وعائلات في مصر'],['fmt','المدة والمقاس','مثال: فيلم قصير ١٠ دقايق، ١٦:٩']];
+const DEVQ=[['hero','من الشخصية الرئيسية؟'],['want','عايزة إيه بالظبط؟'],['why','ليه دلوقتي؟'],['obst','إيه العائق؟'],['stake','هتخسر إيه لو فشلت؟'],['change','بتتغير إزاي في الآخر؟'],['last','صورة النهاية'],['feas','ينفع يتنفذ بالمدة والميزانية والأدوات المتاحة؟']];
+const filled=x=>!!String(x||'').trim();
+const STAGES=[['proj','المشروع',o=>PROJQ.every(q=>filled(o[q[0]]))],['idea','الفكرة وأسئلة التطوير',o=>filled(o.idea)&&DEVQ.every(q=>filled(o[q[0]]))],['log','اللوغ لاين',o=>filled(o.log)],['syn','المختصر',o=>filled(o.syn)],['treat','المعالجة',()=>filled(plan.treat)],['script','السيناريو',()=>[...root.children].some(e=>e.p.t!=='scene'&&filled(e.value))]];
+const stageDone=s=>s[2](plan.idea||{});
+/* المراحل الناقصة (ومش متخطّاة) قبل المرحلة k */
+const stageMiss=k=>STAGES.slice(0,STAGES.findIndex(s=>s[0]===k)).filter(s=>!stageDone(s)&&!(plan.skips||{})[s[0]]);
+function skipStage(k){plan.skips=plan.skips||{};plan.skips[k]=new Date().toISOString().slice(0,10);savePlan()}
+/* خريطة المراحل أعلى أداة الفكرة */
+function stageMap(b){const box=h('div',{className:'card'});
+ const draw=()=>{box.textContent='';box.append(h('b',{},'🧭 مراحل الكتابة بالترتيب'));let first=true;
+  STAGES.forEach((s,i)=>{const ok=stageDone(s),sk=(plan.skips||{})[s[0]],now=!ok&&!sk&&first;if(now)first=false;
+   box.append(h('div',{className:'r'},h('span',{className:ok?'':'mu'},(ok?'✅':sk?'⏭️':now?'👉':'▫️')+' '+(i+1)+'. '+s[1]+(!ok&&sk?' (اتخطّت '+sk+')':'')),now&&s[0]!=='script'?h('button',{type:'button',onclick(){skipStage(s[0]);draw()}},'تخطّي'):''))})};
+ draw();b.oninput=draw;b.append(box)}
+/* تنبيه قبل المعالجة وقبل الإرسال للاستوديو */
+function stageWarn(b,k){if(MODE!=='sp')return;const m=stageMiss(k);if(!m.length)return;
+ const box=h('div',{className:'card'},h('b',{},'⚠️ لسه ناقص قبل المرحلة دي: '+m.map(s=>s[1]).join('، ')),h('div',{className:'r'},h('button',{type:'button',onclick(){openTool('idea')}},'أكمّلها'),h('button',{type:'button',onclick(){m.forEach(s=>skipStage(s[0]));box.remove()}},'تخطّي')));
+ b.append(box)}
+function rIdea(b){const o=plan.idea,sp=MODE==='sp';
+ if(sp){stageMap(b);b.append(h('b',{},'١. المشروع'),...PROJQ.map(q=>fld(q[1],o,q[0],1,q[2])),h('b',{},'٢. الفكرة'))}
+ b.append(fld('الفكرة',o,'idea',3,'ما الفكرة في سطرين؟'),...(sp?DEVQ.map(q=>fld(q[1],o,q[0],1)):[]),...(sp?[h('b',{},'٣. اللوغ لاين ثم ٤. المختصر'),fld('اللوغ لاين',o,'log',2,'عندما [حدث محفّز]، يضطر [البطل] إلى [هدف] قبل أن [خطر/ثمن]'),fld('المختصر (السينوبسس)',o,'syn',7,'قصة الفيلم مختصرة: البداية، والصراع، والذروة، والنهاية. ٢٠٠–٤٠٠ كلمة، ومنها تتبني المعالجة'),h('div',{className:'r'},h('button',{type:'button',onclick(){openTool('treat')}},'٥. افتح المعالجة')),h('b',{},'تطوير إضافي (اختياري)')]:[]),fld('تطوير الفكرة',o,'dev',6,'من يريد ماذا؟ ما العائق؟ ما الثمن؟ كيف تنتهي؟'),fld('التيمة (الفكرة الجوهرية)',o,'theme',2,'مثال: الحب الحقيقي يتطلب تضحية'),fld('البريمس (الفرضية)',o,'prem',2,'ماذا لو…؟ مثال: ماذا لو اضطر قاتل مأجور إلى حماية شاهد ضد من استأجره؟'),...(sp?[]:[fld('اللوغ لاين',o,'log',2,'عندما [حدث محفّز]، يضطر [البطل] إلى [هدف] قبل أن [خطر/ثمن]'),fld('المختصر (السينوبسس)',o,'syn',7,'صفحة واحدة بالنثر: البداية، والصراع، والذروة، والنهاية. ٢٠٠–٤٠٠ كلمة')]),
  ...simUI(o),h('b',{},'صفحة العنوان'),h('div',{className:'mu'},'تظهر تحت العنوان في PDF وWord. اترك الحقل فارغًا لتخطيه.'),fld('المؤلف',o,'by',1,'الاسم كما يطبع على الغلاف'),fld('مأخوذ عن / ملاحظة',o,'base',1,'مثال: عن رواية …، أو سيناريو أصلي'),fld('المسودة والتاريخ',o,'draft',1,'مثال: المسودة الثانية، أكتوبر ٢٠٢٦'),fld('بيانات التواصل',o,'contact',2,'الهاتف أو البريد، سطر لكل بيان'),h('div',{className:'r'},shBtn(projName,ideaShare)))}
 function rBeats(b){const m=model(),S=scenesOf(m),P=Math.max(m.pages,1);b.append(h('p',{className:'mu'},'طول '+WD().of+' الحالي ≈ '+m.pages+' صفحة. مواضع المحطات مبنية على 110 صفحات ومقاسة على طولك.'));
  BEATS.forEach(([n,rg,en],i)=>{const o=plan.beats[i]=plan.beats[i]||{},z=rg.split('-').map(Number),lo=Math.max(1,Math.round(z[0]*P/110)),hi=Math.max(lo,Math.round((z[1]||z[0])*P/110));
@@ -712,7 +732,7 @@ function rStory(b){const PR=presenceOf(model()),S=PR.S,CC={};PR.N.forEach((n,i)=
   if(s.part&&s.part!==lp){lp=s.part;g.append(h('div',{className:'grp',style:'grid-column:1/-1'},s.part))}
   g.append(card)});b.append(g)}
 function treatBuild(){const S=scenesOf(model());return S.map(s=>{const o=plan.sc[s.id]||{},t=[o.sum,[o.g,o.c,o.r].filter(x=>String(x||'').trim()).join('، ')].find(x=>String(x||'').trim());return (s.lab||s.n)+'. '+(s.x||'')+(t?'\n'+String(t).trim():'')}).join('\n\n')}
-function rTreat(b){const ta=h('textarea',{rows:14,placeholder:'اكتب المعالجة هنا: حكاية العمل كاملة بالنثر، بزمن المضارع، من البداية إلى النهاية، بلا حوار تفصيلي.',value:plan.treat||'',oninput(e){plan.treat=e.target.value;savePlan();cnt.textContent=fmt(wc(plan.treat))+' كلمة'}}),cnt=h('span',{className:'mu'},fmt(wc(plan.treat||''))+' كلمة');
+function rTreat(b){stageWarn(b,'treat');const ta=h('textarea',{rows:14,placeholder:'اكتب المعالجة هنا: حكاية العمل كاملة بالنثر، بزمن المضارع، من البداية إلى النهاية، بلا حوار تفصيلي.',value:plan.treat||'',oninput(e){plan.treat=e.target.value;savePlan();cnt.textContent=fmt(wc(plan.treat))+' كلمة'}}),cnt=h('span',{className:'mu'},fmt(wc(plan.treat||''))+' كلمة');
  b.append(h('p',{className:'mu'},'المعالجة هي حكاية '+WD().of+' بالنثر قبل كتابة التفاصيل، وتُرسل غالبًا إلى المنتج أو الناشر قبل المسودة الكاملة. اتبع فيها المحطات الدرامية، واجعلها بين ٣٠٠ و١٥٠٠ كلمة.'),ta,cnt,
   h('div',{className:'r'},h('button',{onclick(){const t=treatBuild();if(!t){note('لا توجد '+WD().us+' بعد');return}if((plan.treat||'').trim()&&!confirm('استبدال نص المعالجة الحالي بملخصات '+WD().us+'؟'))return;plan.treat=t;savePlan();renderTool()}},'ابنِ من ملخصات '+WD().us),shBtn(()=>projName()+' — معالجة',()=>plan.treat),h('button',{onclick(){copyText(plan.treat||'').then(ok=>note(ok?'نُسخت المعالجة':'تعذّر النسخ'))}},'نسخ'),h('button',{title:'فريق الخانة',onclick(){if(window.__fieldTeam)window.__fieldTeam('المعالجة',plan,'treat',ta)}},'🤖 فريق')))}
 function openTool(k){if(curTool===k){closePanel();return}menu.hidden=true;curTool=k;panel.hidden=false;renderTool();hl()}
@@ -1169,7 +1189,7 @@ function sceneEls(id){const el=[...root.children].find(e=>e.p.id===id);return el
 function sceneShare(id){const els=sceneEls(id);if(!els.length)return'';const o=plan.sc[id]||{},ex=[['الهدف',o.g],['الصراع',o.c],['التحول',o.r],['ملخص',o.sum]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+': '+x[1].trim());
  return plainText(els[0].value||projName(),els.slice(1))+(ex.length?'\n\n— '+ex.join('\n— '):'')}
 function charShare(n){const o=plan.chars[n]||{},L=[['الدور',o.role],['يريد',o.w],['يحتاج',o.n],['العيب / الجرح',o.f],['القوس / التحول',o.a]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+': '+x[1].trim());return n+(L.length?'\n'+L.join('\n'):'')}
-function ideaShare(){const o=plan.idea||{},L=[['الفكرة',o.idea],['تطوير الفكرة',o.dev],['التيمة',o.theme],['البريمس',o.prem],['اللوغ لاين',o.log],['المختصر (السينوبسس)',o.syn],['النوع الفني',o.genre],['أعمال مشابهة',o.sim]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+':\n'+x[1].trim());return L.length?projName()+'\n\n'+L.join('\n\n'):''}
+function ideaShare(){const o=plan.idea||{},L=[...PROJQ.concat(DEVQ).map(q=>[q[1],o[q[0]]]),['الفكرة',o.idea],['تطوير الفكرة',o.dev],['التيمة',o.theme],['البريمس',o.prem],['اللوغ لاين',o.log],['المختصر (السينوبسس)',o.syn],['النوع الفني',o.genre],['أعمال مشابهة',o.sim]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+':\n'+x[1].trim());return L.length?projName()+'\n\n'+L.join('\n\n'):''}
 async function shareParts(kind){flush();const c=cur();if(!c){note('ضع المؤشر داخل النص أولًا');return}
  if(kind==='page'){const m=model(),r=m.rows.find(x=>x.e===c);if(!r){note('تعذّر تحديد الصفحة');return}const els=m.rows.filter(x=>x.pg===r.pg).map(x=>x.e);await shareText(projName()+' — صفحة '+r.pg,plainText(projName()+' — صفحة '+r.pg,els));return}
  const hd=headOf(c);if(!hd){note('لا يوجد '+WD().u+' قبل هذا الموضع');return}await shareText(hd.value||projName(),sceneShare(hd.p.id))}
@@ -2031,7 +2051,7 @@ function jLine(c,l,re,y,w){const ws=l.split(' ').filter(Boolean),wd=ws.map(x=>c.
 root.addEventListener('input',e=>{const ta=e.target;if(!ta||!ta.p||!smart||MODE!=='sp'||ta.dataset.manual||ta.value.length>10||/\n/.test(ta.value))return;
  if((ta.p.t==='action'&&/^\s*مشهد[\s\d٠-٩]/.test(ta.value))||(ta.p.t==='dialogue'&&/^\s*مشهد\s*[\d٠-٩]/.test(ta.value))){beginStruct();retype(ta,'scene');save();sync()}});
 function revShd(){return '<w:shd w:val="clear" w:color="auto" w:fill="'+(window.REVFILL||'DCE9FF')+'"/>'}
-const BUILD='13.2';
+const BUILD='13.3';
 (function(){if(!/^https?:$/.test(location.protocol))return;let lastC=0,shown=false;
  function bar(){if(shown)return;shown=true;const d=document.createElement('div');d.id='updbar';d.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9999;background:var(--ac,#2a7de1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px';
   const s=document.createElement('span');s.style.flex='1';s.textContent='✨ نسخة جديدة من حكّاء جاهزة';
@@ -2079,7 +2099,7 @@ function scopeData(sc){const A=[...root.children];if(sc==='sel'&&SEL&&SEL.e.isCo
  if(sc!=='all'&&lastTa&&lastTa.isConnected){const R=sceneRange(lastTa);if(R.length)return{kind:'scene',label:(isHead(R[0].p.t)?ALLT[R[0].p.t]+' «'+R[0].value.slice(0,40)+'»':'الجزء الحالي'),text:serEls(R),els:R}}
  let t=serEls(A);if(t.length>350000)t=t.slice(0,200000)+'\n…(اختصار للمنتصف)…\n'+t.slice(-140000);return{kind:'all',label:'العمل كله',text:t,els:A}}
 function workInfo(){const o=plan.idea||{},c=x=>String(x||'').trim(),m=model(),S=scenesOf(m),L=['اسم العمل: «'+projName()+'» — النوع: '+FORMS[formOf()]+' — الطول الحالي: '+(MODE==='sp'?fmt(m.pages)+' صفحة و'+fmt(S.length)+' مشهد':fmt([...root.children].reduce((a,e)=>a+wc(e.value),0))+' كلمة و'+fmt(S.length)+' فصل')];
- [['الفكرة',o.idea],['التيمة',o.theme],['الفرضية',o.prem],['اللوغ لاين',o.log],['المختصر',o.syn]].forEach(([k,v])=>{if(c(v))L.push(k+': '+c(v))});
+ [...PROJQ.concat(DEVQ).map(q=>[q[1],o[q[0]]]),['الفكرة',o.idea],['التيمة',o.theme],['الفرضية',o.prem],['اللوغ لاين',o.log],['المختصر',o.syn]].forEach(([k,v])=>{if(c(v))L.push(k+': '+c(v))});
  const N=namesOf(m).slice(0,25);if(N.length)L.push('الشخصيات: '+N.map(n=>{const q=plan.chars[n]||{};return n+(q.role?' ('+q.role+')':'')+(c(q.w)?' يريد: '+c(q.w):'')}).join('، '));
  const ex=c((AI().ctx||''));if(ex)L.push('ملاحظات الكاتب للفريق: '+ex);const wk=wikiText();if(wk)L.push('موسوعة العالم (التزم بها):\n'+wk);const bb=c((AI().bible||''));if(bb)L.push('ملف الاستمرارية (مرجع ثابت، التزم به ولا تناقضه):\n'+bb);try{const z=window.__hkExtra&&window.__hkExtra();if(z)L.push(z)}catch(e){}return L.join('\n')}
 const FMT_NOTE=()=>'اكتب النص بنفس صيغة النص الأصلي: كل سطر يبدأ بنوعه بين قوسين مربعين، والأنواع المسموحة: '+Object.values(MODE==='sp'?L_SP:L_NV).map(x=>'['+x+']').join(' ')+'. ضع النص النهائي فقط بين ===بداية=== و===نهاية===، وقبله سطران على الأكثر عن ما غيرته.';
@@ -2768,7 +2788,7 @@ function sendToStudio(els,label){flush();const txt=scriptText(els);if(!txt.trim(
  try{const r=indexedDB.open('hs_db');r.onsuccess=()=>{try{const db=r.result;if(db.objectStoreNames.contains('kv')){const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put({ts:Date.now()+1000,raw},'hs_film')}}catch(e){}}}catch(e){}
  note('✓ السيناريو اتبعت لاستوديو الأفلام');setTimeout(()=>{location.href=STUDIO},350)}
 function rStudio(b){if(MODE!=='sp'){b.append(mu('الإرسال للاستوديو للسيناريو. في الرواية: حوّل الفصل لسيناريو الأول بـ «فريق الكتابة» (اطلب: حوّل الفصل ده لسيناريو).'));return}
- const S=scenesOf(model());b.append(mu('بيبعت السيناريو لـ «استوديو الإخراج الذكي» ← استوديو الأفلام، في خانة السيناريو، وبعدها تكمّل هناك: التقسيم للقطات والبرومبتات والمونتاج. العمل اللي مفتوح في الاستوديو بيتحفظ في سجل النسخ قبلها.'));
+ const S=scenesOf(model());stageWarn(b,'script');b.append(mu('بيبعت السيناريو لـ «استوديو الإخراج الذكي» ← استوديو الأفلام، في خانة السيناريو، وبعدها تكمّل هناك: التقسيم للقطات والبرومبتات والمونتاج. العمل اللي مفتوح في الاستوديو بيتحفظ في سجل النسخ قبلها.'));
  b.append(card($('b',{},'📚 السيناريو كله'),mu(fmt(model().pages)+' صفحة، '+fmt(S.length)+' مشهد ← مدة تقريبية '+fmt(Math.max(1,model().pages))+' دقيقة'),$('button',{style:'width:100%;background:var(--ac);color:var(--on);border:0;min-height:44px',onclick(){sendToStudio([...root.children])}},'🎬 ابعت السيناريو كله')));
  if(S.length>1){const sel=$('select',{},...S.map((s,i)=>$('option',{value:i},(s.lab||s.n)+'. '+(s.x||'').slice(0,40))));const sel2=$('select',{},...S.map((s,i)=>$('option',{value:i,selected:i===0},(s.lab||s.n)+'. '+(s.x||'').slice(0,40))));
   b.append(card($('b',{},'🎞️ مشاهد معينة'),mu('للفيديوهات القصيرة: ابعت مشهد واحد أو من مشهد لمشهد.'),$('div',{className:'r'},$('span',{className:'mu'},'من'),sel),$('div',{className:'r'},$('span',{className:'mu'},'لحد'),sel2),
