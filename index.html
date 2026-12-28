@@ -2077,7 +2077,7 @@ function jLine(c,l,re,y,w){const ws=l.split(' ').filter(Boolean),wd=ws.map(x=>c.
 root.addEventListener('input',e=>{const ta=e.target;if(!ta||!ta.p||!smart||MODE!=='sp'||ta.dataset.manual||ta.value.length>10||/\n/.test(ta.value))return;
  if((ta.p.t==='action'&&/^\s*مشهد[\s\d٠-٩]/.test(ta.value))||(ta.p.t==='dialogue'&&/^\s*مشهد\s*[\d٠-٩]/.test(ta.value))){beginStruct();retype(ta,'scene');save();sync()}});
 function revShd(){return '<w:shd w:val="clear" w:color="auto" w:fill="'+(window.REVFILL||'DCE9FF')+'"/>'}
-const BUILD='13.7';
+const BUILD='13.8';
 (function(){if(!/^https?:$/.test(location.protocol))return;let lastC=0,shown=false;
  function bar(){if(shown)return;shown=true;const d=document.createElement('div');d.id='updbar';d.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9999;background:var(--ac,#2a7de1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px';
   const s=document.createElement('span');s.style.flex='1';s.textContent='✨ نسخة جديدة من حكّاء جاهزة';
@@ -2831,15 +2831,18 @@ async function studioSnap(raw){const ts=Date.now(),why='قبل الاستيرا�
  try{let hh=[];try{hh=JSON.parse(lg('hs_hist_film')||'[]')}catch(e){}hh.unshift({ts,why,raw});for(const n of[12,6,3,1])if(ls('hs_hist_film',JSON.stringify(hh.slice(0,n))))return true}catch(e){}
  return false}
 let SENDING=false;
-async function sendToStudio(els,label){if(SENDING)return;SENDING=true;try{await doSend(els,label)}finally{SENDING=false}}
+async function sendToStudio(els,label){if(SENDING)return;SENDING=true;let sent=false;try{sent=await doSend(els,label)}finally{if(!sent)SENDING=false;else setTimeout(()=>{SENDING=false},3000)}}
 async function doSend(els,label){flush();const txt=scriptText(els);if(!txt.trim()){note('مفيش نص يتبعت');return}
  const W=await studioWork();
  if(!W.ok){note('مش قادر أقرا العمل اللي في الاستوديو. افتح الاستوديو مرة واحدة وبعدين ابعت تاني. ماغيرتش حاجة.');return}
- const P=W.P;
- if(((P.script||'').trim()||(P.shots||[]).length||(P.idea||'').trim())&&!confirm('في استوديو الأفلام عمل مفتوح دلوقتي'+(P.wname?' («'+P.wname+'»)':'')+'.\nهحفظ نسخة منه في سجل النسخ (تقدر ترجعها من «النسخ» في الاستوديو)، وأحط السيناريو الجديد مكانه. موافق؟'))return;
+ const P=W.P,same=P.hkPid===pid; /* نفس مشروع حكّاء برقمه الثابت، مش باسمه */
+ const old=P.wname?' («'+P.wname+'»)':'';
+ if(((P.script||'').trim()||(P.shots||[]).length||(P.idea||'').trim())&&!confirm(same
+  ?'تحديث سيناريو «'+projName()+'» في الاستوديو؟\nهحفظ نسخة من شغلك الحالي في «النسخ». إعدادات الشكل تفضل، والشخصيات والأماكن تيجي من حكّاء، واللقطات تتقسم من جديد.'
+  :'عندك شغل مفتوح في الاستوديو'+old+'.\nهحفظ نسخة منه في «النسخ» قبل ما أفتح «'+projName()+'» بإعدادات جديدة. موافق؟'))return;
  if(W.raw&&Object.keys(P).length&&!(await studioSnap(W.raw))){note('معرفتش أحفظ نسخة من العمل القديم، فماغيرتش حاجة. فضّي مساحة أو خد نسخة احتياطية من الاستوديو.');return}
  const o=plan.idea||{},pages=Math.max(1,model().pages),tv=TVF();
- const N=Object.assign({},P,{script:txt,idea:String(o.log||o.idea||'').trim()||(P.idea||''),shots:[],paste:'',sendIdx:0,step:0,hkMap:scenesOf(model()).filter(s=>els.includes(s.e)).map((s,k)=>({n:k+1,id:String(s.id),h:s.x.trim(),st:BEATS.filter((b,i)=>(plan.beats[i]||{}).sc===s.id).map(b=>b[0])})),wname:projName()+(label?' — '+label:''),form:tv?'episode':(pages>20?'film':P.form&&P.form!=='film'&&P.form!=='episode'?P.form:'short'),sec:Math.min(3600,Math.max(30,Math.round(pages*60)))});
+ const B=same?P:{},N=Object.assign({},B,{hkPid:pid,script:txt,idea:String(o.log||o.idea||'').trim()||(B.idea||''),shots:[],paste:'',sendIdx:0,step:0,hkMap:scenesOf(model()).filter(s=>els.includes(s.e)).map((s,k)=>({n:k+1,id:String(s.id),h:s.x.trim(),st:BEATS.filter((b,i)=>(plan.beats[i]||{}).sc===s.id).map(b=>b[0])})),wname:projName()+(label?' — '+label:''),form:tv?'episode':(pages>20?'film':B.form&&B.form!=='film'&&B.form!=='episode'?B.form:'short'),sec:Math.min(3600,Math.max(30,Math.round(pages*60)))});
  delete N.dlv;
  if(tv&&!N.series)N.series=projName();
  if(window.__mgr)Object.assign(N,window.__mgr.sendX());
@@ -2847,7 +2850,7 @@ async function doSend(els,label){flush();const txt=scriptText(els);if(!txt.trim(
  try{await stTx('readwrite',st=>{st.put({ts,raw},'hs_film')});big=true}catch(e){}
  if(!ls('hs_film',raw)){if(!big){note('مساحة الجهاز ممتلئة؛ تعذّر الإرسال');return}try{HS.removeItem('hs_film')}catch(e){}}
  ls('hs_ts~hs_film',String(ts));
- note('✓ السيناريو اتبعت لاستوديو الأفلام');setTimeout(()=>{location.href=STUDIO},350)}
+ note('✓ السيناريو اتبعت لاستوديو الأفلام');setTimeout(()=>{location.href=STUDIO},350);return true}
 function rStudio(b){if(MODE!=='sp'){b.append(mu('الإرسال للاستوديو للسيناريو. في الرواية: حوّل الفصل لسيناريو الأول بـ «فريق الكتابة» (اطلب: حوّل الفصل ده لسيناريو).'));return}
  const S=scenesOf(model());stageWarn(b,'script');b.append(mu('بيبعت السيناريو لـ «استوديو الإخراج الذكي» ← استوديو الأفلام، في خانة السيناريو، وبعدها تكمّل هناك: التقسيم للقطات والبرومبتات والمونتاج. العمل اللي مفتوح في الاستوديو بيتحفظ في سجل النسخ قبلها.'));
  b.append(card($('b',{},'📚 السيناريو كله'),mu(fmt(model().pages)+' صفحة، '+fmt(S.length)+' مشهد ← مدة تقريبية '+fmt(Math.max(1,model().pages))+' دقيقة'),$('button',{style:'width:100%;background:var(--ac);color:var(--on);border:0;min-height:44px',onclick(){sendToStudio([...root.children])}},'🎬 ابعت السيناريو كله')));
