@@ -2078,7 +2078,7 @@ function jLine(c,l,re,y,w){const ws=l.split(' ').filter(Boolean),wd=ws.map(x=>c.
 root.addEventListener('input',e=>{const ta=e.target;if(!ta||!ta.p||!smart||MODE!=='sp'||ta.dataset.manual||ta.value.length>10||/\n/.test(ta.value))return;
  if((ta.p.t==='action'&&/^\s*مشهد[\s\d٠-٩]/.test(ta.value))||(ta.p.t==='dialogue'&&/^\s*مشهد\s*[\d٠-٩]/.test(ta.value))){beginStruct();retype(ta,'scene');save();sync()}});
 function revShd(){return '<w:shd w:val="clear" w:color="auto" w:fill="'+(window.REVFILL||'DCE9FF')+'"/>'}
-const BUILD='13.8';
+const BUILD='13.9';
 (function(){if(!/^https?:$/.test(location.protocol))return;let lastC=0,shown=false;
  function bar(){if(shown)return;shown=true;const d=document.createElement('div');d.id='updbar';d.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9999;background:var(--ac,#2a7de1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px';
   const s=document.createElement('span');s.style.flex='1';s.textContent='✨ نسخة جديدة من حكّاء جاهزة';
