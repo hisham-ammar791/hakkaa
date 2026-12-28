@@ -553,7 +553,7 @@ const SEQ0=['الإعداد وتقديم العالم','الحدث المحفّ�
 const BEATS=[['الصورة الافتتاحية','1','Opening Image'],['إعلان التيمة','5','Theme Stated'],['الإعداد','1-10','Set-Up'],['المحفّز','12','Catalyst'],['النقاش والتردد','12-25','Debate'],['الدخول إلى الفصل الثاني','25','Break into Two'],['القصة الفرعية B','30','B Story'],['المرح والألعاب','30-55','Fun and Games'],['نقطة المنتصف','55','Midpoint'],['الأشرار يقتربون','55-75','Bad Guys Close In'],['كل شيء ضاع','75','All Is Lost'],['ليلة الروح المظلمة','75-85','Dark Night of the Soul'],['الدخول إلى الفصل الثالث','85','Break into Three'],['النهاية','85-110','Finale'],['الصورة الختامية','110','Final Image']];
 function loadPlan(){try{plan=JSON.parse(HS.getItem(KEY+':plan'))||{}}catch(e){plan={}}plan.chars=plan.chars||{};plan.beats=plan.beats||{};plan.sc=plan.sc||{};plan.idea=plan.idea||{};plan.sos=plan.sos||{};plan.seq=plan.seq||SEQ0.map(n=>({name:n,sum:'',a:'',b:''}));try{refreshForm()}catch(e){}}
 function writePlan(){clearTimeout(planT);const s=JSON.stringify(plan),o=lget(KEY+':plan');if(o===s||(o===null&&!planHas(plan)))return;if(!lsSet(KEY+':plan',s)){saveFail(true);return}setT(pid);schedulePush()}
-function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||!!(p.wiki&&(p.wiki.world||Object.keys(p.wiki.e||{}).length))||(p.worlds||[]).length>0||(p.rels||[]).length>0||!!(p.split&&p.split.note)||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
+function planHas(p){return!!p&&(p.form==='tv'||!!p.treat||(p.pl||[]).length>0||Object.values(p.idea||{}).some(Boolean)||Object.values(p.sos||{}).some(Boolean)||Object.keys(p.chars||{}).length>0||(p.locs||[]).length>0||Object.keys(p.gates||{}).length>0||Object.keys(p.beats||{}).length>0||Object.keys(p.sc||{}).length>0||Object.keys(p.pro||{}).length>0||!!(p.wiki&&(p.wiki.world||Object.keys(p.wiki.e||{}).length))||(p.worlds||[]).length>0||(p.rels||[]).length>0||!!(p.split&&p.split.note)||JSON.stringify(p.seq||[])!==JSON.stringify(SEQ0.map(n=>({name:n,sum:'',a:'',b:''}))))}
 function savePlan(){clearTimeout(planT);planT=setTimeout(writePlan,300)}
 function fld(lab,o,k,rows,ph){const ta=h('textarea',{rows:rows||2,placeholder:ph||'',value:o[k]||'',oninput(e){o[k]=e.target.value;savePlan()}});const tb=['by','base','draft','contact','sim'].includes(k)?'':h('button',{type:'button',title:'فريق الخانة',style:'float:left;margin:0;padding:2px 8px;font-size:12px;line-height:1.4',onclick(e){e.preventDefault();e.stopPropagation();if(window.__fieldTeam)window.__fieldTeam(lab,o,k,ta)}},'🤖 فريق');return h('label',{className:'f'},h('b',{},lab,tb),ta)}
 function coverX(){const o=(plan&&plan.idea)||{},c=v=>String(v||'').trim(),mid=[];if(c(o.by))mid.push((MODE==='nv'?'تأليف: ':'تأليف: ')+c(o.by));if(c(o.base))mid.push(c(o.base));if(c(o.draft))mid.push(c(o.draft));
@@ -2051,7 +2051,7 @@ function jLine(c,l,re,y,w){const ws=l.split(' ').filter(Boolean),wd=ws.map(x=>c.
 root.addEventListener('input',e=>{const ta=e.target;if(!ta||!ta.p||!smart||MODE!=='sp'||ta.dataset.manual||ta.value.length>10||/\n/.test(ta.value))return;
  if((ta.p.t==='action'&&/^\s*مشهد[\s\d٠-٩]/.test(ta.value))||(ta.p.t==='dialogue'&&/^\s*مشهد\s*[\d٠-٩]/.test(ta.value))){beginStruct();retype(ta,'scene');save();sync()}});
 function revShd(){return '<w:shd w:val="clear" w:color="auto" w:fill="'+(window.REVFILL||'DCE9FF')+'"/>'}
-const BUILD='13.3';
+const BUILD='13.4';
 (function(){if(!/^https?:$/.test(location.protocol))return;let lastC=0,shown=false;
  function bar(){if(shown)return;shown=true;const d=document.createElement('div');d.id='updbar';d.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9999;background:var(--ac,#2a7de1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px';
   const s=document.createElement('span');s.style.flex='1';s.textContent='✨ نسخة جديدة من حكّاء جاهزة';
@@ -2784,6 +2784,7 @@ function sendToStudio(els,label){flush();const txt=scriptText(els);if(!txt.trim(
  const o=plan.idea||{},pages=Math.max(1,model().pages),tv=TVF();
  const N=Object.assign({},P,{script:txt,idea:String(o.log||o.idea||'').trim()||(P.idea||''),shots:[],paste:'',sendIdx:0,step:0,wname:projName()+(label?' — '+label:''),form:tv?'episode':(pages>20?'film':P.form&&P.form!=='film'&&P.form!=='episode'?P.form:'short'),sec:Math.min(3600,Math.max(30,Math.round(pages*60)))});
  if(tv&&!N.series)N.series=projName();
+ if(window.__mgr)Object.assign(N,window.__mgr.sendX());
  const raw=JSON.stringify(N);if(!ls('hs_film',raw)){note('مساحة الجهاز ممتلئة؛ تعذّر الإرسال');return}ls('hs_ts~hs_film',String(Date.now()+1000));
  try{const r=indexedDB.open('hs_db');r.onsuccess=()=>{try{const db=r.result;if(db.objectStoreNames.contains('kv')){const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put({ts:Date.now()+1000,raw},'hs_film')}}catch(e){}}}catch(e){}
  note('✓ السيناريو اتبعت لاستوديو الأفلام');setTimeout(()=>{location.href=STUDIO},350)}
@@ -2927,6 +2928,107 @@ const mb=btn(modeLabel(),()=>setSimple(!isSimple()));
 const _sm=setMode;setMode=function(){_sm.apply(this,arguments);if(isSimple()){const R=RAIL.nv,i=R.indexOf('short');if(i>=0){R.splice(i,1);try{buildRail()}catch(e){}}}};
 applyMode();
 window.__hk5={sendToStudio,scriptText,setSimple,isSimple};
+})();
+</script>
+<script type="text/hakkaa">
+/* ===================== 🧑‍💼 مدير الفريق: بوابات G0–G2 هنا، وG3–G6 في الاستوديو =====================
+   كل قسم في آخره: نسخ القسم كله للمراجعة، ثم «اعتمد» وينقلك للي بعده. من غير مفاتيح ولا اتصال. */
+(function(){
+const $=(t,a,...k)=>h(t,a||{},...k),mu=t=>$('div',{className:'mu'},t),card=(...k)=>$('div',{className:'card'},...k),c=v=>String(v||'').trim();
+const URLK='hs_mgr_url',AC='background:var(--ac);color:var(--on);border:0;min-height:44px;width:100%;font-weight:800';
+const G=[['G0','الفكرة','هل الهدف والجمهور والرهان والنهاية واضحة؟','الهدف أو الجمهور أو التحول غير محدد'],
+ ['G1','السيناريو','هل الأفعال والتحولات قابلة للتصوير؟','فيه مشهد بلا فعل واضح'],
+ ['G2','الأصول','هل الشخصيات والأماكن المتكررة معرّفة ومراجعها معتمدة؟','أصل متكرر بلا كود أو وصف أو مرجع']];
+const NEXT=[['G3','التخطيط'],['G4','الاختبار'],['G5','الصورة والصوت'],['G6','التسليم']];
+const gt=()=>plan.gates=plan.gates||{};
+const today=()=>new Date().toISOString().slice(0,10);
+const hash=s=>{let x=5381;for(let i=0;i<s.length;i++)x=(x*33^s.charCodeAt(i))>>>0;return x.toString(36)};
+/* ---------- الأصول: أكواد ثابتة ---------- */
+const nextCode=(p,L)=>p+'-'+String(L.reduce((a,x)=>Math.max(a,+((x||'').split('-')[1])||0),0)+1).padStart(2,'0');
+function cast(){let ch=false;const L=namesOf(model()).map(n=>{const o=plan.chars[n]=plan.chars[n]||{};if(!o.code){o.code=nextCode('CH',Object.values(plan.chars).map(q=>q.code));ch=true}return{n,o}});if(ch)savePlan();return L}
+const sceneLocs=()=>{const M=new Map();scenesOf(model()).forEach(s=>{const l=c(headParts(s.x||'').loc);if(l)M.set(zn(l),{n:l,k:((M.get(zn(l))||{}).k||0)+1})});return M};
+/* الأماكن بتتضاف لوحدها من عناوين المشاهد، واللي اتمسح بإيدك مش بيرجع */
+function locs(){plan.locs=Array.isArray(plan.locs)?plan.locs:[];const X=plan.locX=plan.locX||[];let ch=false;
+ sceneLocs().forEach((v,k)=>{if(X.includes(k)||plan.locs.some(p=>zn(p.n)===k))return;plan.locs.push({n:v.n,code:nextCode('LOC',plan.locs.map(p=>p.code))});ch=true});if(ch)savePlan();return plan.locs}
+const CF=[['role','الدور'],['w','يريد'],['n','يحتاج'],['f','العيب'],['a','التحول'],['look','الشكل الثابت'],['wear','اللبس'],['voice','الصوت واللهجة']],
+ LF=[['d','الوصف'],['fix','العناصر الثابتة'],['l','الإضاءة']];
+const line=(o,F)=>F.filter(f=>c(o[f[0]])).map(f=>f[1]+': '+c(o[f[0]])).join('\n');
+const scriptTxt=()=>window.__hk5.scriptText([...root.children]);
+/* ---------- نص كل بوابة ---------- */
+const TXT={
+ G0(){const o=plan.idea||{};return[...PROJQ,['idea','الفكرة'],...DEVQ,['log','اللوغ لاين'],['syn','المختصر'],['dev','تطوير الفكرة'],['theme','التيمة'],['prem','البريمس'],['genre','النوع الفني']].filter(q=>c(o[q[0]])).map(q=>q[1]+': '+c(o[q[0]])).join('\n')},
+ G1(){const S=scenesOf(model()).map((s,i)=>{const o=plan.sc[s.id]||{},t=[['الهدف',o.g],['الصراع',o.c],['التحول',o.r]].filter(x=>c(x[1])).map(x=>x[0]+': '+c(x[1])).join(' | ');return t?'مشهد '+(s.lab||s.n)+': '+t:''}).filter(Boolean);
+  return[c(plan.treat)&&'[المعالجة]\n'+c(plan.treat),S.length&&'[أهداف المشاهد]\n'+S.join('\n'),c(scriptTxt())&&'[السيناريو]\n'+c(scriptTxt())].filter(Boolean).join('\n\n')},
+ G2(){const A=cast().map(x=>x.o.code+' '+x.n+'\n'+line(x.o,CF)+'\nالمرجع: '+(x.o.ref?'معتمد':'لسه')),B=locs().map(p=>p.code+' '+p.n+'\n'+line(p,LF)+'\nالمرجع: '+(p.ref?'معتمد':'لسه'));
+  return[A.length&&'[الشخصيات]\n'+A.join('\n\n'),B.length&&'[الأماكن]\n'+B.join('\n\n')].filter(Boolean).join('\n\n')}};
+/* ---------- الناقص ---------- */
+const MISS={
+ G0(){const o=plan.idea||{};return[...PROJQ,['idea','الفكرة'],...DEVQ,['log','اللوغ لاين'],['syn','المختصر']].filter(q=>!c(o[q[0]])).map(q=>q[1].replace(/\s*\(.*?\)/g,''))},
+ G1(){const M=[],S=scenesOf(model());if(!c(plan.treat))M.push('المعالجة');if(!S.length)M.push('السيناريو (مفيش مشاهد)');
+  S.forEach(s=>{if(!blockOf(s.e).some(e=>e.p.t==='action'&&c(e.value)))M.push('مشهد '+(s.lab||s.n)+' من غير فعل يتصوّر')});return M},
+ G2(){const M=[],A=cast(),B=locs();if(!A.length)M.push('الشخصيات');if(!B.length)M.push('الأماكن');
+  A.forEach(x=>{const m=[!c(x.o.look)&&'الشكل',!c(x.o.wear)&&'اللبس',!x.o.ref&&'المرجع'].filter(Boolean);if(m.length)M.push(x.n+' ('+m.join('، ')+')')});
+  B.forEach(p=>{const m=[!c(p.d)&&'الوصف',!c(p.l)&&'الإضاءة',!p.ref&&'المرجع'].filter(Boolean);if(m.length)M.push(p.n+' ('+m.join('، ')+')')});return M}};
+const state=k=>{const q=gt()[k];return!q?'no':q.h!==hash(TXT[k]())?'old':'ok'};
+const curG=()=>(G.find(g=>state(g[0])!=='ok')||[null])[0];
+/* ---------- نسخ القسم كله ---------- */
+function pack(k){const i=G.findIndex(g=>g[0]===k),g=G[i],M=MISS[k](),L=['مدير الفريق | '+projName()+' | '+k+' '+g[1],'',
+  'راجع القسم ده حسب بوابته. سؤال الاعتماد: '+g[2]+' وما ننتقلش لو: '+g[3]+'.',
+  'أول سطر في ردك: يتعتمد أو يتعدل. لو يتعدل: أهم التعديلات بالترتيب، ولكل واحد الخانة والمشكلة ونص بديل جاهز للصق. ما تخترعش معلومة ناقصة، اسألني عنها بمثال.'];
+ G.slice(0,i).forEach(p=>{const t=TXT[p[0]](),s=state(p[0]);if(t)L.push('','=== '+p[0]+' '+p[1]+' ('+(s==='ok'?'معتمد':s==='old'?'اتعدّل بعد الاعتماد':'لسه ما اتعتمدش')+') ===',t)});
+ L.push('','=== القسم المطلوب مراجعته: '+k+' '+g[1]+' ===',TXT[k]()||'(فاضي)');if(M.length)L.push('','الناقص حسب التطبيق: '+M.join('، '));return L.join('\n')}
+const mgrUrl=()=>{let u='';try{u=HS.getItem(URLK)||''}catch(e){}return/^https:\/\/claude\.ai\//.test(u)?u:''};
+async function review(k){const M=MISS[k]();if(M.length&&!confirm('لسه ناقص:\n- '+M.slice(0,8).join('\n- ')+(M.length>8?'\n… و'+(M.length-8)+' كمان':'')+'\n\nأنسخه للمراجعة كده؟'))return;
+ const ok=await copyText(pack(k)),u=mgrUrl();note(ok?'📋 القسم كله اتنسخ. الصقه لمدير الفريق':'تعذّر النسخ');if(ok&&u)window.open(u,'_blank','noopener')}
+function goNext(k){if(k==='G0'){if(curTool!=='treat')openTool('treat')}else if(k==='G1'){if(curTool!=='chars')openTool('chars')}else window.__hk5.sendToStudio([...root.children])}
+function approve(k){const i=G.findIndex(g=>g[0]===k),M=MISS[k](),B=G.slice(0,i).filter(p=>state(p[0])!=='ok').map(p=>p[0]+' '+p[1]);
+ if((M.length||B.length)&&!confirm((B.length?'قبلها لسه مش معتمد: '+B.join('، ')+'\n\n':'')+(M.length?'لسه ناقص:\n- '+M.slice(0,8).join('\n- ')+(M.length>8?'\n… و'+(M.length-8)+' كمان':'')+'\n\n':'')+'تعتمد برضه؟ (هيتسجل إنه اتعتمد بالناقص)'))return;
+ gt()[k]={d:today(),h:hash(TXT[k]()),miss:M.length};savePlan();note('✅ '+k+' '+G[i][1]+' اتعتمد');goNext(k)}
+const stTxt=k=>{const q=gt()[k],s=state(k);return s==='ok'?'✅ معتمد '+q.d+(q.miss?' (بناقص '+fmt(q.miss)+')':''):s==='old'?'⚠️ اتعدّل بعد الاعتماد، راجعه واعتمده تاني':'▫️ لسه'};
+const AFTER={G0:'للمعالجة',G1:'للشخصيات',G2:'للاستوديو'};
+/* آخر كل قسم */
+function bar(b,k){if(MODE!=='sp')return;const g=G.find(x=>x[0]===k);
+ b.append($('div',{className:'card',id:'gate'+k},$('b',{},'🚪 '+k+' '+g[1]),mu(g[2]),mu(stTxt(k)),
+  $('button',{type:'button',style:'width:100%;min-height:44px',onclick(){review(k)}},'🧑‍💼 مراجعة مدير الفريق (انسخ القسم كله)'),
+  $('button',{type:'button',style:AC+';margin-top:6px',onclick(){approve(k)}},'✅ اعتمد، وانقلني '+AFTER[k])))}
+const wrap=(k,f)=>{const r=TOOLS[k][2];TOOLS[k][2]=function(b){r(b);if(MODE==='sp')f(b)}};
+wrap('idea',b=>bar(b,'G0'));
+wrap('treat',b=>{b.append($('button',{type:'button',style:'width:100%;min-height:44px',onclick(){closePanel()}},'✍️ التالي: اكتب السيناريو'));bar(b,'G1')});
+wrap('scn',b=>bar(b,'G1'));
+/* ---------- الشخصيات: الشكل واللبس والمرجع ---------- */
+const refBtns=(o,name,mk)=>$('div',{className:'r'},$('button',{type:'button',onclick(){shareText(name,mk())}},'🖼️ برومبت المرجع'),
+ $('label',{className:'r',style:'margin:0'},$('input',{type:'checkbox',style:'width:22px;height:22px',checked:!!o.ref,onchange(e){o.ref=e.target.checked?1:0;savePlan()}}),'المرجع جاهز ومعتمد'));
+const charP=(n,o)=>'اعمل لوحة مرجعية واحدة لشخصية واحدة في فيلم: على جنب وش كبير واضح من قدام، وعلى الجنب التاني الجسم كامل من قدام ومن الضهر. نفس الشخص ونفس اللبس بالظبط. خلفية رمادي سادة، إضاءة ناعمة متساوية، ومن غير أي كتابة أو شعارات.\nالشخصية: '+n+' ('+o.code+')\nالشكل: '+(c(o.look)||'؟')+'\nاللبس: '+(c(o.wear)||'؟');
+const locP=p=>'اعمل صورتين منفصلتين لنفس المكان بالظبط في فيلم: الصورة A من ركن، والصورة B من الركن المقابل. نفس الأثاث والأبواب والشبابيك والألوان في الاتنين، ومن غير ناس ولا كتابة.\nالمكان: '+p.n+' ('+p.code+')\nالوصف: '+(c(p.d)||'؟')+(c(p.fix)?'\nعناصر ثابتة: '+c(p.fix):'')+'\nالإضاءة: '+(c(p.l)||'؟');
+wrap('chars',b=>{const L=cast();if(L.length)b.append($('b',{style:'display:block;margin-top:10px'},'🎭 شكل الشخصيات للاستوديو'),mu('اللي هتكتبه هنا بيتنقل لمكتبة الاستوديو، ويفضل ثابت في كل اللقطات.'));
+ L.forEach(({n,o})=>b.append($('div',{className:'card'},$('b',{},o.code+' — '+n),fld('الشكل الثابت: '+n,o,'look',2,'مثال: ٤٥ سنة، وش نحيف، شعر رمادي قصير، نضارة سلك'),fld('اللبس: '+n,o,'wear',2,'مثال: قميص أبيض قديم وبنطلون بني، ساعة في الإيد الشمال'),fld('الصوت واللهجة: '+n,o,'voice',1,'مثال: صوت هادي مبحوح، قاهري'),refBtns(o,n,()=>charP(n,o)))));
+ b.append($('button',{type:'button',style:AC,onclick(){openTool('locs')}},'📍 التالي: الأماكن'))});
+/* ---------- الأماكن ---------- */
+function rLocs(b){if(MODE!=='sp'){b.append(mu('أماكن الرواية في أداة «العوالم».'));return}
+ const M=sceneLocs(),nm=$('input',{type:'text',placeholder:'اسم مكان'});b.append(mu('الأماكن بتتجمع لوحدها من عناوين المشاهد. وصف كل مكان بيتنقل لمكتبة الاستوديو.'),
+  $('div',{className:'r'},nm,$('button',{type:'button',onclick(){const n=c(nm.value);if(!n)return;if(locs().some(p=>zn(p.n)===zn(n))){note('المكان موجود');return}plan.locX=(plan.locX||[]).filter(k=>k!==zn(n));plan.locs.push({n,code:nextCode('LOC',plan.locs.map(p=>p.code))});savePlan();renderTool()}},'➕ مكان')));
+ const L=locs();if(!L.length)b.append(mu('لسه مفيش أماكن.'));
+ L.forEach((p,i)=>b.append($('div',{className:'card'},$('div',{className:'r'},$('b',{style:'flex:1'},p.code+' — '+p.n),mu(fmt((M.get(zn(p.n))||{}).k||0)+' مشهد'),$('button',{type:'button',onclick(){if(!confirm('تمسح مكان «'+p.n+'»؟'))return;plan.locX.push(zn(p.n));L.splice(i,1);savePlan();renderTool()}},'حذف')),
+  fld('وصف المكان: '+p.n,p,'d',2,'مثال: صالة شقة قديمة، كنبة خضرا، شباك على الشارع يمين'),fld('عناصر ثابتة: '+p.n,p,'fix',1,'مثال: الساعة على الحيطة، الكرسي جنب الباب'),fld('الإضاءة: '+p.n,p,'l',1,'مثال: ضوء شباك من اليمين، دافي وقت العصر'),refBtns(p,p.n,()=>locP(p)))));
+ bar(b,'G2')}
+IC.locs='<path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0112 3.5 6.5 6.5 0 0118.5 10c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>';
+IC.mgr='<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5c.6-4 3.4-6.5 7-6.5s6.4 2.5 7 6.5"/><path d="M12 14v3.5"/>';
+/* ---------- رحلة الفيلم ---------- */
+function rMgr(b){if(MODE!=='sp'){b.append(mu('مدير الفريق للأفلام والمسلسلات.'));return}
+ const k=curG(),go={G0:'idea',G1:c(plan.treat)?'scn':'treat',G2:'chars'};
+ b.append(card($('b',{},'🧭 رحلة الفيلم'),...G.map(g=>$('div',{className:'r'},$('span',{style:'flex:1'},(g[0]===k?'👉 ':'')+g[0]+' '+g[1]+' — '+stTxt(g[0])),$('button',{type:'button',onclick(){openTool(go[g[0]])}},'افتح'))),...NEXT.map(g=>mu(g[0]+' '+g[1]+' — في الاستوديو'))));
+ if(k)bar(b,k);else b.append($('button',{type:'button',style:AC,onclick(){goNext('G2')}},'🎬 كله معتمد: ابعت للاستوديو'));
+ b.append($('label',{className:'f'},$('b',{},'لينك محادثة مدير الفريق (اختياري)'),$('input',{type:'text',dir:'ltr',placeholder:'https://claude.ai/chat/…',value:mgrUrl(),onchange(e){const v=c(e.target.value);if(v&&!/^https:\/\/claude\.ai\//.test(v)){note('اللينك لازم يبدأ بـ https://claude.ai/');return}try{HS.setItem(URLK,v)}catch(x){}note(v?'✓ اتحفظ، وهيفتح لوحده بعد النسخ':'اتمسح اللينك')}})),mu('لو حطيته، زرار المراجعة بينسخ القسم ويفتح المحادثة، وإنت بس تلصق.'))}
+TOOLS.locs=['locs','الأماكن',rLocs];TOOLS.mgr=['mgr','مدير الفريق',rMgr];
+HINFO_ADD();function HINFO_ADD(){const {HINFO,HT}=window.__hub;HINFO.mgr=['مدير الفريق 🧑‍💼','البوابات والمراجعة والاعتماد خطوة بخطوة'];HINFO.locs=['الأماكن 📍','أماكن المشاهد بالوصف والإضاءة والمرجع'];if(HT[0]&&Array.isArray(HT[0][2]))HT[0][2].push('mgr','locs')}
+/* في الشريط: المدير أول واحد، والأماكن بعد الشخصيات */
+const _sm=setMode;setMode=function(){_sm.apply(this,arguments);const R=RAIL.sp;let d=0;if(!R.includes('mgr')){R.unshift('mgr');d=1}if(!R.includes('locs')){const i=R.indexOf('chars');R.splice(i<0?R.length:i+1,0,'locs');d=1}if(d&&MODE==='sp')buildRail()};
+setMode(MODE);
+/* اللي بيتبعت مع السيناريو للاستوديو */
+window.__mgr={pack,state,sendX(){const o=plan.idea||{},f=c(o.fmt).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),a=(f.match(/16\s*[:：×x]\s*9|9\s*[:：×x]\s*16|1\s*[:：]\s*1(?!\d)|4\s*[:：]\s*5/)||[''])[0].replace(/\s/g,'').replace(/[：×x]/,':'),g={};
+ G.forEach(q=>{const s=state(q[0]);if(s!=='no')g[q[0]]={d:gt()[q[0]].d,s,miss:gt()[q[0]].miss||0}});
+ return Object.assign({goal:c(o.goal),aud:c(o.aud),logline:c(o.log),gates:g,g6:{},step:G.every(q=>g[q[0]])?1:0,
+  hkCast:{chars:cast().map(x=>({code:x.o.code,name:x.n,look:[c(x.o.look),c(x.o.wear)&&'اللبس: '+c(x.o.wear)].filter(Boolean).join('، '),voice:c(x.o.voice)})),places:locs().map(p=>({code:p.code,name:p.n,desc:c(p.d),light:c(p.l),fixed:c(p.fix)}))}},a?{aspect:a}:{})}};
 })();
 </script>
 <script type="text/hakkaa">
