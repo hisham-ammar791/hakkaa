@@ -1175,11 +1175,37 @@ refreshForm();
 const smenu=document.getElementById('smenu'),APP_TXT='حكّاء: تطبيق عربي لكتابة السيناريو والرواية، يعمل دون إنترنت ويحفظ أعمالك في Google Drive.';
 const appUrl=()=>/^https?:$/.test(location.protocol)?location.origin+location.pathname:'';
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(x){return false}}}
+/* ---------- Gemini بمفتاح المستخدم (اختياري): نفس مفتاح الاستوديو على نفس الجهاز، ومش بيدخل أي نسخة ---------- */
+window.__gem=(()=>{const KK='hs_gemkey',BASE='https://generativelanguage.googleapis.com/v1beta';let list=null,listKey='';
+ const key=()=>{try{return (localStorage.getItem(KK)||'').trim()}catch(e){return ''}};
+ const set=v=>{try{v?localStorage.setItem(KK,v.trim()):localStorage.removeItem(KK);localStorage.removeItem('hs_gemmodel')}catch(e){return false}list=null;return true};
+ const why=st=>st===400||st===401||st===403?'المفتاح مش صحيح أو مش مفعّل.':st===429?'الحد المجاني خلص دلوقتي. استنى شوية.':st>=500?'Gemini زحمة دلوقتي. جرّب كمان دقيقتين.':'Gemini رجّع خطأ '+st;
+ async function call(url,opt){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),180000);
+  try{const r=await fetch(url,Object.assign({signal:ac.signal},opt));const j=await r.json().catch(()=>({}));return{r,j}}
+  catch(e){throw new Error(e&&e.name==='AbortError'?'Gemini اتأخر ومردش.':'مفيش اتصال بـ Gemini. اتأكد من النت.')}finally{clearTimeout(to)}}
+ async function models(k){if(list&&listKey===k)return list;const{r,j}=await call(BASE+'/models?pageSize=200',{headers:{'x-goog-api-key':k}});if(!r.ok)throw new Error(why(r.status));
+  const ver=n=>+((n.match(/\d+(?:\.\d+)?/)||[0])[0]),rank=n=>(/lite/.test(n)?2:0)+(/preview/.test(n)?1:0);
+  const L=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/tts|image|live|audio|embed|exp|8b/i.test(m.name)).map(m=>m.name).sort((a,b)=>(rank(a)-rank(b))||(ver(b)-ver(a))).slice(0,4);
+  list=L.length?L:['models/gemini-2.5-flash'];listKey=k;return list}
+ async function run(prompt,onStep){const k=key();if(!k)throw new Error('حط مفتاح Gemini الأول');let last='';
+  for(const m of await models(k)){onStep&&onStep('🤖 Gemini بيكتب… ('+m.replace('models/','')+')');
+   const{r,j}=await call(BASE+'/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}]})});
+   if(!r.ok){last=why(r.status);if(r.status===429||r.status===404||r.status>=500)continue;throw new Error(last)}
+   const c=(j.candidates||[])[0]||{},txt=((c.content&&c.content.parts)||[]).filter(p=>!p.thought&&p.text).map(p=>p.text).join('').trim();
+   if(!txt)throw new Error('Gemini مردش بنص. جرّب تاني.');if(c.finishReason==='MAX_TOKENS')throw new Error('الرد اتقطع لأنه طويل. اشتغل على جزء أصغر.');return txt}
+  throw new Error(last||'Gemini مردش.')}
+ return{key,set,run}})();
 window.__aiRow=function(t){const row=document.createElement('div');row.className='r';row.style.flexWrap='wrap';
  const copy=m=>copyText(t).then(ok=>note(ok?m:'تعذّر النسخ'));
  const cp=document.createElement('button');cp.textContent='📋 انسخ الطلب';cp.onclick=()=>copy('📋 الطلب اتنسخ');row.append(cp);
  [['Claude','https://claude.ai/new'],['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app']].forEach(([n,u])=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='افتح '+n;a.style.cssText='flex:1 1 30%;text-align:center;padding:12px 6px;border-radius:12px;background:var(--ac);color:var(--on);font-weight:800;text-decoration:none';a.onclick=()=>{copy('📋 الطلب اتنسخ — الصقه في '+n)};row.append(a)});
  if(navigator.share){const sh=document.createElement('button');sh.textContent='📤 ابعت لتطبيق';sh.onclick=()=>shareText('حكّاء',t);row.append(sh)}
+ if(window.__gem.key()){const g=document.createElement('button');g.textContent='🤖 هات الرد من Gemini (بالمفتاح)';g.style.cssText='flex:1 1 100%';
+  g.onclick=async()=>{let box=row.nextElementSibling;while(box&&box.tagName!=='TEXTAREA')box=box.nextElementSibling;g.disabled=true;
+   try{const out=await window.__gem.run(t,s=>{g.textContent=s});
+    if(box&&box.isConnected){box.value=out;note('✓ الرد وصل. راجعه وبعدين استخدمه')}else note(await copyText(out)?'الرد وصل واتنسخ. الصقه في المربع':'الشاشة اتغيرت والرد ضاع. جرّب تاني')}
+   catch(e){note('⚠️ '+e.message)}
+   g.disabled=false;g.textContent='🤖 هات الرد من Gemini (بالمفتاح)'};row.append(g)}
  return row};
 async function shareText(title,t){t=String(t||'').trim();if(!t){note('لا يوجد ما يُشارك بعد');return}if(navigator.share){try{await navigator.share({title,text:t});return}catch(e){if(e&&e.name==='AbortError')return}}note(await copyText(t)?'نُسخ النص، الصقه حيث تشاء':'تعذّر النسخ')}
 const shBtn=(title,f)=>h('button',{onclick(){shareText(typeof title==='function'?title():title,f())}},'مشاركة');
@@ -2051,7 +2077,7 @@ function jLine(c,l,re,y,w){const ws=l.split(' ').filter(Boolean),wd=ws.map(x=>c.
 root.addEventListener('input',e=>{const ta=e.target;if(!ta||!ta.p||!smart||MODE!=='sp'||ta.dataset.manual||ta.value.length>10||/\n/.test(ta.value))return;
  if((ta.p.t==='action'&&/^\s*مشهد[\s\d٠-٩]/.test(ta.value))||(ta.p.t==='dialogue'&&/^\s*مشهد\s*[\d٠-٩]/.test(ta.value))){beginStruct();retype(ta,'scene');save();sync()}});
 function revShd(){return '<w:shd w:val="clear" w:color="auto" w:fill="'+(window.REVFILL||'DCE9FF')+'"/>'}
-const BUILD='13.4';
+const BUILD='13.5';
 (function(){if(!/^https?:$/.test(location.protocol))return;let lastC=0,shown=false;
  function bar(){if(shown)return;shown=true;const d=document.createElement('div');d.id='updbar';d.style.cssText='position:fixed;left:10px;right:10px;bottom:76px;z-index:9999;background:var(--ac,#2a7de1);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px';
   const s=document.createElement('span');s.style.flex='1';s.textContent='✨ نسخة جديدة من حكّاء جاهزة';
@@ -2157,6 +2183,11 @@ function micBtn(ta,key='q'){const SR=window.SpeechRecognition||window.webkitSpee
 function rAI(b){const o=AI();
  b.append(mu('فريقك: سيناريست وروائي ودراماتورج ومحرر ومدقق وباحث. اختار الأمر، أو اكتب طلبك، والنتيجة تقدر تطبقها في النص وترجع فيها بزر التراجع.'));
  b.append(mu('كل أمر بيجهّزلك الطلب: تفتح Claude أو ChatGPT أو Gemini، تلصقه، وترجع تلصق الرد هنا.'));
+ /* مفتاح Gemini الاختياري */
+ const has=!!window.__gem.key(),ki=$('input',{type:'password',autocomplete:'off',placeholder:has?'•••••• (متحط)':'الصق المفتاح هنا',style:'width:100%'});
+ b.append($('details',{className:'card'},$('summary',{style:'cursor:pointer;font-weight:700'},'🔑 مفتاح Gemini (اختياري)'+(has?' ✓':'')),
+  mu('من غيره كل حاجة شغالة بالنسخ واللصق. بيه يظهر زرار يجيب الرد هنا. هو نفس مفتاح الاستوديو على الجهاز ده، فالمسح بيمسحه من الاتنين. مش بيدخل النسخ الاحتياطية. المفتاح المجاني: جوجل ممكن تقرا اللي بتبعته. بتجيبه من aistudio.google.com/apikey'),ki,
+  $('div',{className:'r'},$('button',{onclick(){const v=ki.value.trim();if(!v){note('الصق المفتاح الأول');return}note(window.__gem.set(v)?'🔑 اتحفظ':'تعذّر الحفظ');renderTool()}},'حفظ'),has?$('button',{onclick(){if(confirm('امسح المفتاح من حكّاء والاستوديو؟')){window.__gem.set('');renderTool()}}},'🗑️ مسح'):'')));
  /* النطاق */
  const scB=(v,l)=>$('button',{className:'bigb'+((o.sc||'scene')===v?' on':''),style:'padding:8px 4px',onclick(){o.sc=v;savePlan();renderTool()}},l);
  const hasSel=SEL&&SEL.e.isConnected;b.append(card($('b',{},'يشتغل على:'),$('div',{className:'r'},scB('sel','✂️ التحديد'),scB('scene','📄 '+(MODE==='sp'?'المشهد':'الفصل')+' الحالي'),scB('all','📚 العمل كله')),
@@ -2269,7 +2300,7 @@ function rNext(b){const L=nextSteps(),x=L[SKIP%L.length];
 IC.tell='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/>';
 IC.next='<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>';
 TOOLS.tell=['tell','احكيها',rTell];TOOLS.next=['next','أعمل إيه؟',rNext];
-window.__hkAI={FMT_NOTE,showAI:()=>showAI(),run,ACTS,SACTS,parseTagged,between,scopeData,applyRes,get RES(){return RES}};
+window.__hkAI={gemRun:(p,onStep)=>window.__gem.run(p,onStep),FMT_NOTE,showAI:()=>showAI(),run,ACTS,SACTS,parseTagged,between,scopeData,applyRes,get RES(){return RES}};
 
 /* ===================== 📊 إحصائيات العمل ===================== */
 function statsData(){const m=model(),PR=presenceOf(m),S=PR.S,N=PR.N,nS=S.length,words=m.rows.reduce((a,r)=>a+wc(r.x),0),dw=S.reduce((a,s)=>a+s.dw,0),body=S.reduce((a,s)=>a+s.bw,0);
